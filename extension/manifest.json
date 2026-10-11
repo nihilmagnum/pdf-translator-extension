@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "PDF Translator",
+  "version": "0.1.0",
+  "description": "Переводит открытый PDF встроенным переводчиком Chrome, сохраняя вёрстку страниц.",
+  "minimum_chrome_version": "138",
+  "action": {
+    "default_title": "Перевести PDF"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "permissions": ["contextMenus"],
+  "host_permissions": ["<all_urls>"]
+}

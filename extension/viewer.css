@@ -1,0 +1,377 @@
+:root {
+  color-scheme: dark;
+  --toolbar-height: 56px;
+  --sidebar-width: 264px;
+  --sidebar-tabs-width: 56px;
+  --toolbar-bg: #3c3c3c;
+  --sidebar-bg: #333;
+  --viewer-bg: #282828;
+  --fg: #e3e3e3;
+  --muted-fg: #c4c7c5;
+  --field-bg: #1f1f1f;
+  --hover-bg: rgb(255 255 255 / 10%);
+  --separator: #5e5e5e;
+  --accent: #a8c7fa;
+  --accent-fg: #062e6f;
+  --translation-bg: #fff;
+  --translation-fg: #000;
+}
+
+/* Инверсия с поворотом оттенка сохраняет цвета, contrast(0.8) смягчает чёрный и белый до #1a1a1a и #e6e6e6. */
+.darkPages {
+  --page-filter: invert(1) hue-rotate(180deg) contrast(0.8);
+  --translation-bg: #1a1a1a;
+  --translation-fg: #e6e6e6;
+}
+
+body {
+  margin: 0;
+  background: var(--viewer-bg);
+  color: var(--fg);
+  font: 13px system-ui, sans-serif;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.toolbar {
+  position: fixed;
+  inset: 0 0 auto;
+  height: var(--toolbar-height);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding: 0 12px;
+  background: var(--toolbar-bg);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 30%);
+  z-index: 10;
+}
+
+.toolbarStart,
+.toolbarCenter,
+.toolbarEnd {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.toolbarEnd {
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.title {
+  margin-left: 12px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 14px;
+}
+
+.iconButton {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.iconButton svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+.iconButton:hover:not(:disabled) {
+  background: var(--hover-bg);
+}
+
+:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+fieldset:disabled :disabled {
+  opacity: 1;
+}
+
+.pageNumber,
+.zoomValue {
+  height: 24px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--field-bg);
+  text-align: center;
+}
+
+.pageNumber {
+  width: 32px;
+}
+
+.zoomValue {
+  width: 48px;
+}
+
+.pageCount {
+  margin: 0 4px;
+  white-space: nowrap;
+}
+
+.separator {
+  width: 1px;
+  height: 20px;
+  margin: 0 8px;
+  background: var(--separator);
+}
+
+#fit .fitWidthIcon,
+#fit.fitsPage .fitPageIcon,
+#page-theme .lightIcon,
+.darkPages #page-theme .darkIcon {
+  display: none;
+}
+
+#fit.fitsPage .fitWidthIcon,
+.darkPages #page-theme .lightIcon {
+  display: block;
+}
+
+.translationControls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.translationControls select {
+  max-width: 140px;
+  height: 28px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--field-bg);
+}
+
+.arrow {
+  color: var(--muted-fg);
+}
+
+.modes {
+  display: flex;
+  border-radius: 14px;
+  background: var(--field-bg);
+}
+
+.modes button {
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  cursor: pointer;
+}
+
+.modes button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+.pageSidebar {
+  position: fixed;
+  top: var(--toolbar-height);
+  bottom: 0;
+  left: 0;
+  width: var(--sidebar-width);
+  display: flex;
+  background: var(--sidebar-bg);
+}
+
+.sidebarTabs {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: var(--sidebar-tabs-width);
+  padding-top: 12px;
+}
+
+.sidebarTabs .iconButton {
+  border-radius: 0 18px 18px 0;
+  width: 48px;
+  margin-left: -8px;
+}
+
+.sidebarTabs .iconButton[aria-pressed="true"] {
+  color: var(--accent);
+  box-shadow: inset 3px 0 var(--accent);
+}
+
+.sidebarView {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.thumbnails {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 0;
+}
+
+.thumbnail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.thumbnailImage {
+  display: block;
+  width: 108px;
+  background: #fff;
+  outline: 4px solid transparent;
+}
+
+.thumbnail:hover .thumbnailImage {
+  outline-color: var(--hover-bg);
+}
+
+.thumbnail[aria-current] .thumbnailImage {
+  outline-color: var(--accent);
+}
+
+.darkPages .thumbnailImage {
+  filter: var(--page-filter);
+}
+
+.outline {
+  padding: 12px 8px 12px 0;
+}
+
+.outline ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.outline ul ul {
+  padding-left: 16px;
+}
+
+.outline button,
+.outline a {
+  display: block;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.outline button:hover:not(:disabled),
+.outline a:hover {
+  background: var(--hover-bg);
+}
+
+.viewerContainer {
+  position: absolute;
+  inset: var(--toolbar-height) 0 0 var(--sidebar-width);
+  overflow: auto;
+}
+
+.pageSidebar[hidden] ~ .viewerContainer {
+  left: 0;
+}
+
+.status {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  border-radius: 16px;
+  background: var(--field-bg);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 40%);
+  z-index: 10;
+}
+
+.status:empty {
+  display: none;
+}
+
+.darkPages .pdfViewer .page {
+  --page-bg-color: #1a1a1a;
+}
+
+.darkPages .pdfViewer .canvasWrapper {
+  filter: var(--page-filter);
+}
+
+.imageRegions {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.imageRegions > canvas {
+  position: absolute;
+}
+
+.darkPages .imageRegions {
+  visibility: visible;
+}
+
+.translationLayer {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  z-index: 1;
+}
+
+.showsOriginal .translationLayer {
+  visibility: hidden;
+}
+
+.translatedParagraph {
+  position: absolute;
+  box-sizing: border-box;
+  background: var(--translation-bg);
+  color: var(--translation-fg);
+  font-size: calc(var(--font-size) * var(--fit, 1) * 100cqw);
+  overflow-wrap: break-word;
+  hyphens: auto;
+  cursor: text;
+}
+
+.translatedParagraph.singleLine {
+  white-space: nowrap;
+}

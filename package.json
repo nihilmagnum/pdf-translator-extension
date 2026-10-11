@@ -1,0 +1,12 @@
+{
+  "name": "pdf-translator-extension",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "postinstall": "node scripts/copy-pdfjs.mjs"
+  },
+  "devDependencies": {
+    "pdfjs-dist": "6.3.289"
+  }
+}

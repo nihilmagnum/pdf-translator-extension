@@ -1,0 +1,288 @@
+import { getDocument, getPdfFilenameFromUrl, GlobalWorkerOptions } from "./vendor/pdfjs/pdf.min.mjs";
+import { EventBus, PDFLinkService, PDFViewer, RenderingStates } from "./vendor/pdfjs/pdf_viewer.mjs";
+import { ImageRegions } from "./image-regions.js";
+import { LanguageSelect } from "./language-select.js";
+import { DocumentText } from "./page-text.js";
+import { PageTheme } from "./page-theme.js";
+import { Sidebar } from "./sidebar.js";
+import { TranslationLayer } from "./translation-layer.js";
+import { DocumentTranslation, LanguageDetection, LanguagePair, TranslatorAvailability } from "./translation.js";
+import { ViewerToolbar } from "./viewer-toolbar.js";
+
+const PDFJS_URL = new URL("vendor/pdfjs/", import.meta.url);
+const TARGET_LANGUAGE_KEY = "targetLanguage";
+
+GlobalWorkerOptions.workerSrc = new URL("pdf.worker.min.mjs", PDFJS_URL).href;
+
+class PdfTranslatorViewer {
+  #controls = PdfTranslatorViewer.#findControls();
+  #eventBus = new EventBus();
+  #linkService = new PDFLinkService({ eventBus: this.#eventBus });
+  #pdfViewer = new PDFViewer({
+    container: this.#controls.container,
+    eventBus: this.#eventBus,
+    linkService: this.#linkService,
+    // Включает учёт положения картинок на странице, по нему тёмная тема оставляет картинки в исходных цветах.
+    imagesRightClickMinSize: 0,
+  });
+  #toolbar = new ViewerToolbar(this.#controls.toolbar, { pdfViewer: this.#pdfViewer, eventBus: this.#eventBus });
+  #sidebar = new Sidebar(this.#controls.sidebar, {
+    pdfViewer: this.#pdfViewer,
+    linkService: this.#linkService,
+    eventBus: this.#eventBus,
+  });
+  #sourceLanguage = new LanguageSelect(this.#controls.sourceLanguage);
+  #targetLanguage = new LanguageSelect(this.#controls.targetLanguage);
+  #documentText = null;
+  #translation = null;
+  #layers = new Map();
+  #pendingPages = 0;
+  #showsTranslation = false;
+
+  constructor() {
+    this.#linkService.setViewer(this.#pdfViewer);
+    new PageTheme({ root: document.body, button: this.#controls.pageTheme });
+    this.#targetLanguage.value = PdfTranslatorViewer.#preferredTargetLanguage();
+
+    this.#eventBus.on("pagerendered", ({ source, pageNumber, isDetailView }) => {
+      if (!isDetailView) {
+        ImageRegions.attachTo(source);
+        this.#handle(this.#showPageTranslation(pageNumber));
+      }
+    });
+
+    this.#controls.showOriginal.addEventListener("click", () => this.#showOriginal());
+    this.#controls.showTranslation.addEventListener("click", () => this.#handle(this.#showTranslation()));
+    this.#sourceLanguage.onChange(() => this.#handle(this.#changeLanguages()));
+    this.#targetLanguage.onChange((code) => {
+      localStorage.setItem(TARGET_LANGUAGE_KEY, code);
+      this.#handle(this.#changeLanguages());
+    });
+  }
+
+  async open(url) {
+    this.#setStatus("Загрузка PDF…");
+    try {
+      await this.#load(url);
+    } catch (error) {
+      console.error(error);
+      this.#setStatus(`Не удалось открыть PDF: ${error.message}`);
+      return;
+    }
+    this.#handle(this.#translateDocument());
+  }
+
+  async #load(url) {
+    const pdfDocument = await getDocument({
+      url,
+      withCredentials: true,
+      cMapUrl: new URL("cmaps/", PDFJS_URL).href,
+      iccUrl: new URL("iccs/", PDFJS_URL).href,
+      standardFontDataUrl: new URL("standard_fonts/", PDFJS_URL).href,
+      wasmUrl: new URL("wasm/", PDFJS_URL).href,
+    }).promise;
+    this.#pdfViewer.setDocument(pdfDocument);
+    this.#linkService.setDocument(pdfDocument);
+    this.#toolbar.setDocument(pdfDocument, url);
+    this.#sidebar.setDocument(pdfDocument).catch((error) => console.error(error));
+    this.#documentText = new DocumentText(pdfDocument);
+    document.title = await PdfTranslatorViewer.#documentTitle(pdfDocument, url);
+    this.#controls.title.textContent = document.title;
+  }
+
+  async #translateDocument() {
+    const sample = await this.#documentText.languageSample();
+    if (!sample) {
+      this.#setStatus("В документе нет текстового слоя: похоже, это скан");
+      return;
+    }
+    this.#controls.translationControls.disabled = false;
+    await this.#showTranslation();
+  }
+
+  async #showTranslation() {
+    this.#showsTranslation = true;
+    this.#renderMode();
+    if (!this.#translation) {
+      await this.#startTranslation();
+    }
+  }
+
+  #showOriginal() {
+    this.#showsTranslation = false;
+    this.#renderMode();
+  }
+
+  async #changeLanguages() {
+    this.#stopTranslation();
+    await this.#showTranslation();
+  }
+
+  async #startTranslation() {
+    // Chrome скачивает модели только в ответ на действие пользователя, а оно длится несколько секунд.
+    const userActivated = navigator.userActivation.isActive;
+    if (!this.#sourceLanguage.value) {
+      this.#setStatus("Определение языка документа…");
+      this.#sourceLanguage.value = await LanguageDetection.detect(await this.#documentText.languageSample());
+    }
+    const pair = this.#selectedPair;
+    if (!pair.source) {
+      this.#declineTranslation(userActivated
+        ? "Не удалось определить язык документа, выберите его в списке"
+        : "Нажмите «Перевод», чтобы определить язык документа");
+      return;
+    }
+    if (pair.isSameLanguage) {
+      this.#declineTranslation("Документ уже на языке перевода");
+      return;
+    }
+    const availability = await pair.availability();
+    if (availability === TranslatorAvailability.UNSUPPORTED) {
+      this.#declineTranslation("Chrome не умеет переводить между этими языками");
+      return;
+    }
+    if (availability === TranslatorAvailability.DOWNLOAD && !navigator.userActivation.isActive) {
+      this.#declineTranslation("Нажмите «Перевод», чтобы скачать языковую модель");
+      return;
+    }
+
+    this.#setStatus("Подготовка переводчика…");
+    let translation;
+    try {
+      translation = await DocumentTranslation.start(this.#documentText, pair, {
+        onDownloadProgress: (loaded) => this.#setStatus(`Скачивание языковой модели: ${Math.round(loaded * 100)}%`),
+      });
+    } catch (error) {
+      // При первом использовании Chrome докачивает библиотеку переводчика в фоне и до этого не создаёт его.
+      if (error.name === "NotSupportedError") {
+        this.#declineTranslation("Chrome ещё скачивает переводчик, нажмите «Перевод» через минуту");
+        return;
+      }
+      throw error;
+    }
+    const selected = this.#selectedPair;
+    if (this.#translation || selected.source !== pair.source || selected.target !== pair.target) {
+      translation.stop();
+      return;
+    }
+    this.#translation = translation;
+    this.#renderProgress();
+    for (let index = 0; index < this.#pdfViewer.pagesCount; index++) {
+      if (this.#pdfViewer.getPageView(index).renderingState === RenderingStates.FINISHED) {
+        this.#handle(this.#showPageTranslation(index + 1));
+      }
+    }
+  }
+
+  #stopTranslation() {
+    this.#translation?.stop();
+    this.#translation = null;
+    for (const layer of this.#layers.values()) {
+      layer.remove();
+    }
+    this.#layers.clear();
+  }
+
+  async #showPageTranslation(pageNumber) {
+    const translation = this.#translation;
+    if (!translation) {
+      return;
+    }
+    this.#pendingPages++;
+    this.#renderProgress();
+    try {
+      const translatedPage = await translation.page(pageNumber);
+      if (translation !== this.#translation) {
+        return;
+      }
+      if (!this.#layers.has(pageNumber)) {
+        this.#layers.set(pageNumber, new TranslationLayer(translatedPage));
+      }
+      this.#layers.get(pageNumber).attachTo(this.#pdfViewer.getPageView(pageNumber - 1).div);
+    } finally {
+      this.#pendingPages--;
+      this.#renderProgress();
+    }
+  }
+
+  #declineTranslation(message) {
+    this.#showsTranslation = false;
+    this.#renderMode();
+    this.#setStatus(message);
+  }
+
+  #renderMode() {
+    this.#controls.container.classList.toggle("showsOriginal", !this.#showsTranslation);
+    this.#controls.showOriginal.setAttribute("aria-pressed", String(!this.#showsTranslation));
+    this.#controls.showTranslation.setAttribute("aria-pressed", String(this.#showsTranslation));
+  }
+
+  #renderProgress() {
+    if (this.#translation) {
+      this.#setStatus(this.#pendingPages > 0 ? "Перевод…" : "");
+    }
+  }
+
+  #setStatus(message) {
+    this.#controls.status.textContent = message;
+  }
+
+  #handle(promise) {
+    promise.catch((error) => {
+      if (error.name === "AbortError") {
+        return;
+      }
+      console.error(error);
+      this.#setStatus(`Ошибка перевода: ${error.message}`);
+    });
+  }
+
+  get #selectedPair() {
+    return new LanguagePair({ source: this.#sourceLanguage.value, target: this.#targetLanguage.value });
+  }
+
+  static #findControls() {
+    const byId = (id) => document.getElementById(id);
+    return {
+      container: byId("viewer-container"),
+      title: byId("title"),
+      status: byId("status"),
+      translationControls: byId("translation-controls"),
+      sourceLanguage: byId("source-language"),
+      targetLanguage: byId("target-language"),
+      showOriginal: byId("show-original"),
+      showTranslation: byId("show-translation"),
+      pageTheme: byId("page-theme"),
+      toolbar: {
+        viewerContainer: byId("viewer-container"),
+        navigation: byId("navigation"),
+        pageNumber: byId("page-number"),
+        pageCount: byId("page-count"),
+        zoomOut: byId("zoom-out"),
+        zoomValue: byId("zoom-value"),
+        zoomIn: byId("zoom-in"),
+        fit: byId("fit"),
+        download: byId("download"),
+      },
+      sidebar: {
+        root: byId("sidebar"),
+        toggle: byId("sidebar-toggle"),
+        thumbnailsTab: byId("thumbnails-tab"),
+        outlineTab: byId("outline-tab"),
+        thumbnailsView: byId("thumbnails"),
+        outlineView: byId("outline"),
+      },
+    };
+  }
+
+  static #preferredTargetLanguage() {
+    return localStorage.getItem(TARGET_LANGUAGE_KEY) ?? new Intl.Locale(navigator.language).language;
+  }
+
+  static async #documentTitle(pdfDocument, url) {
+    const { info } = await pdfDocument.getMetadata();
+    return info?.Title?.trim() || getPdfFilenameFromUrl(url);
+  }
+}
+
+new PdfTranslatorViewer().open(new URLSearchParams(location.search).get("file"));
