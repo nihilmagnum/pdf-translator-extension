@@ -2,6 +2,7 @@
   "name": "pdf-translator-extension",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "postinstall": "node scripts/copy-pdfjs.mjs"
