@@ -1,35 +1,43 @@
 # PDF Translator
 
-Расширение Chrome, которое переводит открытый PDF прямо на страницах, как «Перевести страницу» переводит сайты.
-PDF открывается в собственном просмотрщике на PDF.js, текст переводит встроенный в Chrome Translator API
-(локально, без ключей и сторонних сервисов), перевод ложится поверх исходных абзацев.
+A Chrome extension that translates an open PDF right on its pages, the way "Translate page" translates websites.
+The PDF opens in the extension's own PDF.js-based viewer, the text is translated by Chrome's built-in Translator API
+(on device, with no API keys or third-party services), and the translation is laid over the original paragraphs.
 
-## Установка
+## Installation
 
 ```sh
 npm install
 ```
 
-`npm install` скачивает pdfjs-dist и копирует нужные файлы в `extension/vendor/pdfjs`.
+`npm install` downloads pdfjs-dist and copies the files the extension needs into `extension/vendor/pdfjs`.
 
-Дальше `chrome://extensions` → «Режим разработчика» → «Загрузить распакованное расширение» → папка `extension`.
-Чтобы переводить локальные файлы (`file://`), в карточке расширения включите «Разрешить доступ к URL файлов».
+Then open `chrome://extensions`, turn on "Developer mode", click "Load unpacked" and select the `extension` folder.
+To translate local files (`file://`), turn on "Allow access to file URLs" on the extension's card.
 
-Нужен Chrome 138 или новее.
+Requires Chrome 138 or later.
 
-## Использование
+## Usage
 
-Откройте PDF и нажмите на значок расширения или выберите «Перевести PDF» в контекстном меню. Документ откроется
-в просмотрщике расширения, язык определится автоматически, перевод появится по мере отрисовки страниц.
-Языки и режим «Оригинал / Перевод» переключаются на панели сверху, там же номер страницы, масштаб и скачивание
-исходного файла. Слева миниатюры страниц и оглавление, если оно есть в PDF.
+Open a PDF and click the extension icon or choose "Translate PDF" in the context menu. The document opens
+in the extension's viewer, its language is detected automatically, and the translation appears as the pages render.
+It translates between any of the languages supported by Chrome's built-in translator; the target language defaults
+to the browser language. The languages and the Original / Translation switch are on the top toolbar, along with
+the page number, zoom and a button to download the original file. On the left are page thumbnails and the outline,
+if the PDF has one.
 
-При первом переводе Chrome скачивает библиотеку переводчика и модель для пары языков (около 80 МБ),
-это занимает до пары минут.
+The interface is available in English and Russian and follows the browser language.
 
-## Ограничения
+On the first translation Chrome downloads the translator library and the model for the language pair (about 80 MB),
+which takes up to a couple of minutes.
 
-- Сканы без текстового слоя не переводятся: OCR нет.
-- Абзацы собираются по геометрии строк, поэтому сложная вёрстка (формулы, плотные таблицы, текст под углом)
-  переводится частично или остаётся как есть.
-- Перевод рисуется чёрным по белому без жирного и курсива исходного шрифта.
+## Limitations
+
+- Scans without a text layer aren't translated: there is no OCR.
+- Paragraphs are assembled from line geometry, so complex layouts (formulas, dense tables, rotated text)
+  are translated partially or left as is.
+- The translation is drawn black on white, without the bold and italics of the original font.
+
+## License
+
+[MIT](LICENSE). PDF.js, which `npm install` copies into the extension, is licensed under Apache-2.0.
