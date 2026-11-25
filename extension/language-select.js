@@ -5,9 +5,11 @@ const TRANSLATABLE_LANGUAGES = [
   "vi", "zh", "zh-Hant",
 ];
 
+import { UI_LANGUAGE } from "./localization.js";
+
 /** Выпадающий список языков перевода. */
 export class LanguageSelect {
-  static #names = new Intl.DisplayNames(["ru"], { type: "language" });
+  static #names = new Intl.DisplayNames([UI_LANGUAGE], { type: "language" });
 
   #select;
 
@@ -15,7 +17,7 @@ export class LanguageSelect {
     this.#select = select;
     const options = TRANSLATABLE_LANGUAGES
       .map((code) => LanguageSelect.#option(code))
-      .sort((left, right) => left.text.localeCompare(right.text, "ru"));
+      .sort((left, right) => left.text.localeCompare(right.text, UI_LANGUAGE));
     this.#select.append(...options);
   }
 
@@ -41,6 +43,6 @@ export class LanguageSelect {
 
   static #option(code) {
     const name = LanguageSelect.#names.of(code);
-    return new Option(name.charAt(0).toLocaleUpperCase("ru") + name.slice(1), code);
+    return new Option(name.charAt(0).toLocaleUpperCase(UI_LANGUAGE) + name.slice(1), code);
   }
 }

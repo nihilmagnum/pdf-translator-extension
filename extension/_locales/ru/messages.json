@@ -1,0 +1,123 @@
+{
+  "uiLanguage": {
+    "message": "ru",
+    "description": "BCP 47 code of this translation. Sets the lang of the viewer page and the language of language names in the lists."
+  },
+  "extensionDescription": {
+    "message": "Переводит открытый PDF встроенным переводчиком Chrome, сохраняя вёрстку страниц."
+  },
+  "translatePdf": {
+    "message": "Перевести PDF"
+  },
+  "sidebarToggle": {
+    "message": "Меню"
+  },
+  "pageNumber": {
+    "message": "Номер страницы"
+  },
+  "zoomOut": {
+    "message": "Уменьшить"
+  },
+  "zoom": {
+    "message": "Масштаб"
+  },
+  "zoomIn": {
+    "message": "Увеличить"
+  },
+  "fitPage": {
+    "message": "Страница целиком"
+  },
+  "fitWidth": {
+    "message": "По ширине страницы"
+  },
+  "documentLanguage": {
+    "message": "Язык документа"
+  },
+  "languageNotDetected": {
+    "message": "Язык не определён"
+  },
+  "translationLanguage": {
+    "message": "Язык перевода"
+  },
+  "displayMode": {
+    "message": "Что показывать"
+  },
+  "original": {
+    "message": "Оригинал"
+  },
+  "translation": {
+    "message": "Перевод"
+  },
+  "darkPages": {
+    "message": "Тёмные страницы"
+  },
+  "lightPages": {
+    "message": "Светлые страницы"
+  },
+  "download": {
+    "message": "Скачать"
+  },
+  "thumbnails": {
+    "message": "Миниатюры"
+  },
+  "outline": {
+    "message": "Оглавление"
+  },
+  "pageTitle": {
+    "message": "Страница $PAGE$",
+    "placeholders": {
+      "page": { "content": "$1", "example": "12" }
+    }
+  },
+  "loadingPdf": {
+    "message": "Загрузка PDF…"
+  },
+  "openFailed": {
+    "message": "Не удалось открыть PDF: $ERROR$",
+    "placeholders": {
+      "error": { "content": "$1" }
+    }
+  },
+  "noTextLayer": {
+    "message": "В документе нет текстового слоя: похоже, это скан"
+  },
+  "detectingLanguage": {
+    "message": "Определение языка документа…"
+  },
+  "detectionFailed": {
+    "message": "Не удалось определить язык документа, выберите его в списке"
+  },
+  "clickToDetectLanguage": {
+    "message": "Нажмите «Перевод», чтобы определить язык документа"
+  },
+  "alreadyInTargetLanguage": {
+    "message": "Документ уже на языке перевода"
+  },
+  "pairUnsupported": {
+    "message": "Chrome не умеет переводить между этими языками"
+  },
+  "clickToDownloadModel": {
+    "message": "Нажмите «Перевод», чтобы скачать языковую модель"
+  },
+  "preparingTranslator": {
+    "message": "Подготовка переводчика…"
+  },
+  "downloadingModel": {
+    "message": "Скачивание языковой модели: $PERCENT$%",
+    "placeholders": {
+      "percent": { "content": "$1", "example": "42" }
+    }
+  },
+  "translatorStillDownloading": {
+    "message": "Chrome ещё скачивает переводчик, нажмите «Перевод» через минуту"
+  },
+  "translating": {
+    "message": "Перевод…"
+  },
+  "translationFailed": {
+    "message": "Ошибка перевода: $ERROR$",
+    "placeholders": {
+      "error": { "content": "$1" }
+    }
+  }
+}

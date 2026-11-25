@@ -69,7 +69,7 @@ class Thumbnail {
     this.element = document.createElement("button");
     this.element.type = "button";
     this.element.className = "thumbnail";
-    this.element.title = `Страница ${pageNumber}`;
+    this.element.title = chrome.i18n.getMessage("pageTitle", String(pageNumber));
     this.#image = document.createElement("img");
     this.#image.className = "thumbnailImage";
     this.#image.alt = "";

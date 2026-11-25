@@ -28,6 +28,6 @@ export class PageTheme {
     const isDark = this.isDark;
     this.#root.classList.toggle("darkPages", isDark);
     this.#button.setAttribute("aria-pressed", String(isDark));
-    this.#button.title = isDark ? "Светлые страницы" : "Тёмные страницы";
+    this.#button.title = chrome.i18n.getMessage(isDark ? "lightPages" : "darkPages");
   }
 }

@@ -77,7 +77,7 @@ export class ViewerToolbar {
     const fitsPage = presetValue === FIT_PAGE;
     this.#controls.zoomValue.value = `${Math.round(scale * 100)}%`;
     this.#controls.fit.classList.toggle("fitsPage", fitsPage);
-    this.#controls.fit.title = fitsPage ? "По ширине страницы" : "Страница целиком";
+    this.#controls.fit.title = chrome.i18n.getMessage(fitsPage ? "fitWidth" : "fitPage");
   }
 
   async #download() {

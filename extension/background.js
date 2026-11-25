@@ -4,7 +4,7 @@ const TRANSLATE_MENU_ITEM = "translate-pdf";
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({
     id: TRANSLATE_MENU_ITEM,
-    title: "Перевести PDF",
+    title: chrome.i18n.getMessage("translatePdf"),
     contexts: ["page", "frame", "selection"],
   });
 });

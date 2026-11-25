@@ -2,6 +2,7 @@ import { getDocument, getPdfFilenameFromUrl, GlobalWorkerOptions } from "./vendo
 import { EventBus, PDFLinkService, PDFViewer, RenderingStates } from "./vendor/pdfjs/pdf_viewer.mjs";
 import { ImageRegions } from "./image-regions.js";
 import { LanguageSelect } from "./language-select.js";
+import { localizeDocument } from "./localization.js";
 import { DocumentText } from "./page-text.js";
 import { PageTheme } from "./page-theme.js";
 import { Sidebar } from "./sidebar.js";
@@ -61,12 +62,12 @@ class PdfTranslatorViewer {
   }
 
   async open(url) {
-    this.#setStatus("Загрузка PDF…");
+    this.#setStatus(chrome.i18n.getMessage("loadingPdf"));
     try {
       await this.#load(url);
     } catch (error) {
       console.error(error);
-      this.#setStatus(`Не удалось открыть PDF: ${error.message}`);
+      this.#setStatus(chrome.i18n.getMessage("openFailed", error.message));
       return;
     }
     this.#handle(this.#translateDocument());
@@ -93,7 +94,7 @@ class PdfTranslatorViewer {
   async #translateDocument() {
     const sample = await this.#documentText.languageSample();
     if (!sample) {
-      this.#setStatus("В документе нет текстового слоя: похоже, это скан");
+      this.#setStatus(chrome.i18n.getMessage("noTextLayer"));
       return;
     }
     this.#controls.translationControls.disabled = false;
@@ -122,40 +123,40 @@ class PdfTranslatorViewer {
     // Chrome скачивает модели только в ответ на действие пользователя, а оно длится несколько секунд.
     const userActivated = navigator.userActivation.isActive;
     if (!this.#sourceLanguage.value) {
-      this.#setStatus("Определение языка документа…");
+      this.#setStatus(chrome.i18n.getMessage("detectingLanguage"));
       this.#sourceLanguage.value = await LanguageDetection.detect(await this.#documentText.languageSample());
     }
     const pair = this.#selectedPair;
     if (!pair.source) {
-      this.#declineTranslation(userActivated
-        ? "Не удалось определить язык документа, выберите его в списке"
-        : "Нажмите «Перевод», чтобы определить язык документа");
+      this.#declineTranslation(chrome.i18n.getMessage(userActivated ? "detectionFailed" : "clickToDetectLanguage"));
       return;
     }
     if (pair.isSameLanguage) {
-      this.#declineTranslation("Документ уже на языке перевода");
+      this.#declineTranslation(chrome.i18n.getMessage("alreadyInTargetLanguage"));
       return;
     }
     const availability = await pair.availability();
     if (availability === TranslatorAvailability.UNSUPPORTED) {
-      this.#declineTranslation("Chrome не умеет переводить между этими языками");
+      this.#declineTranslation(chrome.i18n.getMessage("pairUnsupported"));
       return;
     }
     if (availability === TranslatorAvailability.DOWNLOAD && !navigator.userActivation.isActive) {
-      this.#declineTranslation("Нажмите «Перевод», чтобы скачать языковую модель");
+      this.#declineTranslation(chrome.i18n.getMessage("clickToDownloadModel"));
       return;
     }
 
-    this.#setStatus("Подготовка переводчика…");
+    this.#setStatus(chrome.i18n.getMessage("preparingTranslator"));
     let translation;
     try {
       translation = await DocumentTranslation.start(this.#documentText, pair, {
-        onDownloadProgress: (loaded) => this.#setStatus(`Скачивание языковой модели: ${Math.round(loaded * 100)}%`),
+        onDownloadProgress: (loaded) => {
+          this.#setStatus(chrome.i18n.getMessage("downloadingModel", String(Math.round(loaded * 100))));
+        },
       });
     } catch (error) {
       // При первом использовании Chrome докачивает библиотеку переводчика в фоне и до этого не создаёт его.
       if (error.name === "NotSupportedError") {
-        this.#declineTranslation("Chrome ещё скачивает переводчик, нажмите «Перевод» через минуту");
+        this.#declineTranslation(chrome.i18n.getMessage("translatorStillDownloading"));
         return;
       }
       throw error;
@@ -219,7 +220,7 @@ class PdfTranslatorViewer {
 
   #renderProgress() {
     if (this.#translation) {
-      this.#setStatus(this.#pendingPages > 0 ? "Перевод…" : "");
+      this.#setStatus(this.#pendingPages > 0 ? chrome.i18n.getMessage("translating") : "");
     }
   }
 
@@ -233,7 +234,7 @@ class PdfTranslatorViewer {
         return;
       }
       console.error(error);
-      this.#setStatus(`Ошибка перевода: ${error.message}`);
+      this.#setStatus(chrome.i18n.getMessage("translationFailed", error.message));
     });
   }
 
@@ -285,4 +286,5 @@ class PdfTranslatorViewer {
   }
 }
 
+localizeDocument(document);
 new PdfTranslatorViewer().open(new URLSearchParams(location.search).get("file"));

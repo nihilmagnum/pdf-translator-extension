@@ -1,0 +1,123 @@
+{
+  "uiLanguage": {
+    "message": "en",
+    "description": "BCP 47 code of this translation. Sets the lang of the viewer page and the language of language names in the lists."
+  },
+  "extensionDescription": {
+    "message": "Translates an open PDF with Chrome's built-in translator, keeping the page layout."
+  },
+  "translatePdf": {
+    "message": "Translate PDF"
+  },
+  "sidebarToggle": {
+    "message": "Menu"
+  },
+  "pageNumber": {
+    "message": "Page number"
+  },
+  "zoomOut": {
+    "message": "Zoom out"
+  },
+  "zoom": {
+    "message": "Zoom"
+  },
+  "zoomIn": {
+    "message": "Zoom in"
+  },
+  "fitPage": {
+    "message": "Fit to page"
+  },
+  "fitWidth": {
+    "message": "Fit to width"
+  },
+  "documentLanguage": {
+    "message": "Document language"
+  },
+  "languageNotDetected": {
+    "message": "Language not detected"
+  },
+  "translationLanguage": {
+    "message": "Translation language"
+  },
+  "displayMode": {
+    "message": "Show"
+  },
+  "original": {
+    "message": "Original"
+  },
+  "translation": {
+    "message": "Translation"
+  },
+  "darkPages": {
+    "message": "Dark pages"
+  },
+  "lightPages": {
+    "message": "Light pages"
+  },
+  "download": {
+    "message": "Download"
+  },
+  "thumbnails": {
+    "message": "Thumbnails"
+  },
+  "outline": {
+    "message": "Outline"
+  },
+  "pageTitle": {
+    "message": "Page $PAGE$",
+    "placeholders": {
+      "page": { "content": "$1", "example": "12" }
+    }
+  },
+  "loadingPdf": {
+    "message": "Loading PDF…"
+  },
+  "openFailed": {
+    "message": "Couldn't open the PDF: $ERROR$",
+    "placeholders": {
+      "error": { "content": "$1" }
+    }
+  },
+  "noTextLayer": {
+    "message": "The document has no text layer: it looks like a scan"
+  },
+  "detectingLanguage": {
+    "message": "Detecting the document language…"
+  },
+  "detectionFailed": {
+    "message": "Couldn't detect the document language, pick it from the list"
+  },
+  "clickToDetectLanguage": {
+    "message": "Click “Translation” to detect the document language"
+  },
+  "alreadyInTargetLanguage": {
+    "message": "The document is already in the translation language"
+  },
+  "pairUnsupported": {
+    "message": "Chrome can't translate between these languages"
+  },
+  "clickToDownloadModel": {
+    "message": "Click “Translation” to download the language model"
+  },
+  "preparingTranslator": {
+    "message": "Preparing the translator…"
+  },
+  "downloadingModel": {
+    "message": "Downloading the language model: $PERCENT$%",
+    "placeholders": {
+      "percent": { "content": "$1", "example": "42" }
+    }
+  },
+  "translatorStillDownloading": {
+    "message": "Chrome is still downloading the translator, click “Translation” in a minute"
+  },
+  "translating": {
+    "message": "Translating…"
+  },
+  "translationFailed": {
+    "message": "Translation error: $ERROR$",
+    "placeholders": {
+      "error": { "content": "$1" }
+    }
+  }
+}
