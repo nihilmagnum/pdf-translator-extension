@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <mask id="badge-gap">
+      <rect width="128" height="128" fill="#fff"/>
+      <circle cx="84" cy="86" r="31" fill="#000"/>
+    </mask>
+  </defs>
+  <g mask="url(#badge-gap)">
+    <path fill="#e2493b" d="M26 12h40l20 20v60a8 8 0 0 1-8 8H26a8 8 0 0 1-8-8V20a8 8 0 0 1 8-8z"/>
+    <path fill="#b3342a" d="M66 12v14a6 6 0 0 0 6 6h14z"/>
+    <path fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M29 64 42 31l13 33M33.5 53h17"/>
+  </g>
+  <circle cx="84" cy="86" r="26" fill="#2563eb"/>
+  <path fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" d="M94 100V72H81a8 8 0 0 0 0 16h13M82 88l-8 12"/>
+</svg>
