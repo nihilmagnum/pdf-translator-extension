@@ -45,6 +45,21 @@ test("увеличенный интервал между строками нач
   ]);
 });
 
+test("заголовок не забирает первую строку абзаца под ним", () => {
+  const texts = paragraphTexts([
+    textItem("Why cities stay warm at night", { x: 72, y: 700 }),
+    textItem("Asphalt and concrete absorb sunlight during", { x: 72, y: 684 }),
+    textItem("the day and release the stored heat slowly", { x: 72, y: 672 }),
+    textItem("after sunset, while open fields cool quickly.", { x: 72, y: 660 }),
+  ]);
+
+  assert.deepEqual(texts, [
+    "Why cities stay warm at night",
+    "Asphalt and concrete absorb sunlight during the day and release the stored heat slowly after sunset, "
+      + "while open fields cool quickly.",
+  ]);
+});
+
 test("колонки, выведенные построчно, не склеиваются в одну строку через промежуток между ними", () => {
   const leftColumn = [
     "Translation models work locally",

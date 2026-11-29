@@ -303,6 +303,10 @@ class ParagraphDraft {
       const draft = drafts.at(-1);
       if (draft?.accepts(line)) {
         draft.append(line);
+      } else if (draft?.#standsApartFromSecondLine(line)) {
+        const continuation = new ParagraphDraft(draft.#lines.pop());
+        continuation.append(line);
+        drafts.push(continuation);
       } else {
         drafts.push(new ParagraphDraft(line));
       }
@@ -330,6 +334,17 @@ class ParagraphDraft {
 
   append(line) {
     this.#lines.push(line);
+  }
+
+  /** Вторая строка ближе к следующей, чем к первой: первая стоит отдельно, как заголовок над абзацем. */
+  #standsApartFromSecondLine(line) {
+    if (this.#lines.length !== 2) {
+      return false;
+    }
+    const [first, second] = this.#lines;
+    const gapAfterFirst = second.baseline - first.baseline;
+    const gapAfterSecond = line.baseline - second.baseline;
+    return new ParagraphDraft(second).accepts(line) && gapAfterFirst - gapAfterSecond > 0.2 * second.fontSize;
   }
 
   /** Абзац из слов, а не формула или подпись из чисел и символов. */
