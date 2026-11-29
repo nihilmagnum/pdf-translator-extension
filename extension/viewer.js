@@ -97,12 +97,14 @@ class PdfTranslatorViewer {
 
   async #load(url) {
     const pdfDocument = await this.#loadDocument(url);
+    const { info, contentDispositionFilename } = await pdfDocument.getMetadata();
+    const filename = contentDispositionFilename || getPdfFilenameFromUrl(url);
     this.#pdfViewer.setDocument(pdfDocument);
     this.#linkService.setDocument(pdfDocument);
-    this.#toolbar.setDocument(pdfDocument, url);
+    this.#toolbar.setDocument(pdfDocument, { url, filename });
     this.#sidebar.setDocument(pdfDocument).catch((error) => console.error(error));
     this.#documentText = new DocumentText(pdfDocument);
-    document.title = await PdfTranslatorViewer.#documentTitle(pdfDocument, url);
+    document.title = info?.Title?.trim() || filename;
     this.#controls.title.textContent = document.title;
   }
 
@@ -362,11 +364,6 @@ class PdfTranslatorViewer {
 
   static #preferredTargetLanguage() {
     return localStorage.getItem(TARGET_LANGUAGE_KEY) ?? new Intl.Locale(navigator.language).language;
-  }
-
-  static async #documentTitle(pdfDocument, url) {
-    const { info } = await pdfDocument.getMetadata();
-    return info?.Title?.trim() || getPdfFilenameFromUrl(url);
   }
 }
 

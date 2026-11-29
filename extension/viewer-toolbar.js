@@ -1,4 +1,3 @@
-import { getPdfFilenameFromUrl } from "./vendor/pdfjs/pdf.min.mjs";
 import { DownloadManager } from "./vendor/pdfjs/pdf_viewer.mjs";
 
 const MIN_ZOOM_PERCENT = 25;
@@ -14,6 +13,7 @@ export class ViewerToolbar {
   #downloadManager = new DownloadManager();
   #pdfDocument = null;
   #url = null;
+  #filename = null;
 
   constructor(controls, { pdfViewer, eventBus }) {
     this.#controls = controls;
@@ -37,9 +37,10 @@ export class ViewerToolbar {
     controls.download.addEventListener("click", () => this.#download());
   }
 
-  setDocument(pdfDocument, url) {
+  setDocument(pdfDocument, { url, filename }) {
     this.#pdfDocument = pdfDocument;
     this.#url = url;
+    this.#filename = filename;
     this.#controls.pageCount.textContent = String(pdfDocument.numPages);
     this.#controls.navigation.disabled = false;
     this.#controls.download.disabled = false;
@@ -82,6 +83,6 @@ export class ViewerToolbar {
 
   async #download() {
     const data = await this.#pdfDocument.getData();
-    this.#downloadManager.download(data, this.#url, getPdfFilenameFromUrl(this.#url));
+    this.#downloadManager.download(data, this.#url, this.#filename);
   }
 }
