@@ -35,6 +35,7 @@ class PdfTranslatorViewer {
   #sourceLanguage = new LanguageSelect(this.#controls.sourceLanguage);
   #targetLanguage = new LanguageSelect(this.#controls.targetLanguage);
   #documentText = null;
+  #translationPreparation = null;
   #translation = null;
   #layers = new Map();
   #pendingPages = 0;
@@ -104,7 +105,7 @@ class PdfTranslatorViewer {
   async #showTranslation() {
     this.#showsTranslation = true;
     this.#renderMode();
-    if (!this.#translation) {
+    if (!this.#translation && !this.#translationPreparation) {
       await this.#startTranslation();
     }
   }
@@ -115,55 +116,24 @@ class PdfTranslatorViewer {
   }
 
   async #changeLanguages() {
+    this.#translationPreparation?.abort();
+    this.#translationPreparation = null;
     this.#stopTranslation();
     await this.#showTranslation();
   }
 
   async #startTranslation() {
-    // Chrome скачивает модели только в ответ на действие пользователя, а оно длится несколько секунд.
-    const userActivated = navigator.userActivation.isActive;
-    if (!this.#sourceLanguage.value) {
-      this.#setStatus(chrome.i18n.getMessage("detectingLanguage"));
-      this.#sourceLanguage.value = await LanguageDetection.detect(await this.#documentText.languageSample());
-    }
-    const pair = this.#selectedPair;
-    if (!pair.source) {
-      this.#declineTranslation(chrome.i18n.getMessage(userActivated ? "detectionFailed" : "clickToDetectLanguage"));
-      return;
-    }
-    if (pair.isSameLanguage) {
-      this.#declineTranslation(chrome.i18n.getMessage("alreadyInTargetLanguage"));
-      return;
-    }
-    const availability = await pair.availability();
-    if (availability === TranslatorAvailability.UNSUPPORTED) {
-      this.#declineTranslation(chrome.i18n.getMessage("pairUnsupported"));
-      return;
-    }
-    if (availability === TranslatorAvailability.DOWNLOAD && !navigator.userActivation.isActive) {
-      this.#declineTranslation(chrome.i18n.getMessage("clickToDownloadModel"));
-      return;
-    }
-
-    this.#setStatus(chrome.i18n.getMessage("preparingTranslator"));
+    const preparation = new AbortController();
+    this.#translationPreparation = preparation;
     let translation;
     try {
-      translation = await DocumentTranslation.start(this.#documentText, pair, {
-        onDownloadProgress: (loaded) => {
-          this.#setStatus(chrome.i18n.getMessage("downloadingModel", String(Math.round(loaded * 100))));
-        },
-      });
-    } catch (error) {
-      // При первом использовании Chrome докачивает библиотеку переводчика в фоне и до этого не создаёт его.
-      if (error.name === "NotSupportedError") {
-        this.#declineTranslation(chrome.i18n.getMessage("translatorStillDownloading"));
-        return;
+      translation = await this.#prepareTranslation(preparation.signal);
+    } finally {
+      if (this.#translationPreparation === preparation) {
+        this.#translationPreparation = null;
       }
-      throw error;
     }
-    const selected = this.#selectedPair;
-    if (this.#translation || selected.source !== pair.source || selected.target !== pair.target) {
-      translation.stop();
+    if (!translation) {
       return;
     }
     this.#translation = translation;
@@ -172,6 +142,54 @@ class PdfTranslatorViewer {
       if (this.#pdfViewer.getPageView(index).renderingState === RenderingStates.FINISHED) {
         this.#handle(this.#showPageTranslation(index + 1));
       }
+    }
+  }
+
+  /** Перевод на выбранные языки или null, если переводить нельзя: причина тогда уже показана. */
+  async #prepareTranslation(signal) {
+    // Chrome скачивает модели только в ответ на действие пользователя, а оно длится несколько секунд.
+    const userActivated = navigator.userActivation.isActive;
+    if (!this.#sourceLanguage.value) {
+      this.#setStatus(chrome.i18n.getMessage("detectingLanguage"));
+      const detectedLanguage = await LanguageDetection.detect(await this.#documentText.languageSample(), { signal });
+      signal.throwIfAborted();
+      this.#sourceLanguage.value = detectedLanguage;
+    }
+    const pair = this.#selectedPair;
+    if (!pair.source) {
+      this.#declineTranslation(chrome.i18n.getMessage(userActivated ? "detectionFailed" : "clickToDetectLanguage"));
+      return null;
+    }
+    if (pair.isSameLanguage) {
+      this.#declineTranslation(chrome.i18n.getMessage("alreadyInTargetLanguage"));
+      return null;
+    }
+    const availability = await pair.availability();
+    signal.throwIfAborted();
+    if (availability === TranslatorAvailability.UNSUPPORTED) {
+      this.#declineTranslation(chrome.i18n.getMessage("pairUnsupported"));
+      return null;
+    }
+    if (availability === TranslatorAvailability.DOWNLOAD && !navigator.userActivation.isActive) {
+      this.#declineTranslation(chrome.i18n.getMessage("clickToDownloadModel"));
+      return null;
+    }
+
+    this.#setStatus(chrome.i18n.getMessage("preparingTranslator"));
+    try {
+      return await DocumentTranslation.start(this.#documentText, pair, {
+        signal,
+        onDownloadProgress: (loaded) => {
+          this.#setStatus(chrome.i18n.getMessage("downloadingModel", String(Math.round(loaded * 100))));
+        },
+      });
+    } catch (error) {
+      // При первом использовании Chrome докачивает библиотеку переводчика в фоне и до этого не создаёт его.
+      if (error.name === "NotSupportedError") {
+        this.#declineTranslation(chrome.i18n.getMessage("translatorStillDownloading"));
+        return null;
+      }
+      throw error;
     }
   }
 

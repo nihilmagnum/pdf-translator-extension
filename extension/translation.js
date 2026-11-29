@@ -28,7 +28,7 @@ export class LanguagePair {
       ...this.#translatorOptions,
       signal,
       monitor(monitor) {
-        monitor.addEventListener("downloadprogress", (event) => onDownloadProgress(event.loaded));
+        monitor.addEventListener("downloadprogress", (event) => onDownloadProgress(event.loaded), { signal });
       },
     });
   }
@@ -60,20 +60,18 @@ export class DocumentTranslation {
   #documentText;
   #pair;
   #translator;
-  #abortController;
+  #abortController = new AbortController();
   #pages = new Map();
 
-  constructor({ documentText, pair, translator, abortController }) {
+  constructor({ documentText, pair, translator }) {
     this.#documentText = documentText;
     this.#pair = pair;
     this.#translator = translator;
-    this.#abortController = abortController;
   }
 
-  static async start(documentText, pair, { onDownloadProgress }) {
-    const abortController = new AbortController();
-    const translator = await pair.createTranslator({ signal: abortController.signal, onDownloadProgress });
-    return new DocumentTranslation({ documentText, pair, translator, abortController });
+  static async start(documentText, pair, { signal, onDownloadProgress }) {
+    const translator = await pair.createTranslator({ signal, onDownloadProgress });
+    return new DocumentTranslation({ documentText, pair, translator });
   }
 
   get pair() {
@@ -105,13 +103,13 @@ export class DocumentTranslation {
 
 export class LanguageDetection {
   /** Код языка текста или null, если язык неясен либо определить его нельзя. */
-  static async detect(text) {
+  static async detect(text, { signal }) {
     if (!("LanguageDetector" in self) || await LanguageDetector.availability() === "unavailable") {
       return null;
     }
     let detector;
     try {
-      detector = await LanguageDetector.create();
+      detector = await LanguageDetector.create({ signal });
     } catch (error) {
       // Модель определения ещё не скачана, а качать её без действия пользователя Chrome может не разрешить.
       if (error.name === "NotAllowedError") {
@@ -120,7 +118,7 @@ export class LanguageDetection {
       throw error;
     }
     try {
-      const [best] = await detector.detect(text);
+      const [best] = await detector.detect(text, { signal });
       return best && best.detectedLanguage !== "und" ? best.detectedLanguage : null;
     } finally {
       detector.destroy();
