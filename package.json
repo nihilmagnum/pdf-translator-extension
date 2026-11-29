@@ -5,7 +5,8 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "postinstall": "node scripts/copy-pdfjs.mjs"
+    "postinstall": "node scripts/copy-pdfjs.mjs",
+    "test": "node --test \"tests/*.test.js\""
   },
   "devDependencies": {
     "pdfjs-dist": "6.3.289"

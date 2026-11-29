@@ -38,6 +38,10 @@ which takes up to a couple of minutes.
   are translated partially or left as is.
 - The translation is drawn black on white, without the bold and italics of the original font.
 
+## Development
+
+`npm test` runs the unit tests.
+
 ## License
 
 [MIT](LICENSE). PDF.js, which `npm install` copies into the extension, is licensed under Apache-2.0.
