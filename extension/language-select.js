@@ -7,6 +7,13 @@ const TRANSLATABLE_LANGUAGES = [
 
 import { UI_LANGUAGE } from "./localization.js";
 
+/** Язык перевода для языка браузера; письменность указана там, где переводчик различает варианты, как zh и zh-Hant. */
+export function translatableLanguage(locale) {
+  const { language, script } = new Intl.Locale(locale).maximize();
+  const languageWithScript = `${language}-${script}`;
+  return TRANSLATABLE_LANGUAGES.includes(languageWithScript) ? languageWithScript : language;
+}
+
 /** Выпадающий список языков перевода. */
 export class LanguageSelect {
   static #names = new Intl.DisplayNames([UI_LANGUAGE], { type: "language" });

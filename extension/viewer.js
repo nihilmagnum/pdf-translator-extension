@@ -1,7 +1,7 @@
 import { getDocument, getPdfFilenameFromUrl, GlobalWorkerOptions, PasswordResponses } from "./vendor/pdfjs/pdf.min.mjs";
 import { EventBus, PDFLinkService, PDFViewer, RenderingStates } from "./vendor/pdfjs/pdf_viewer.mjs";
 import { ImageRegions } from "./image-regions.js";
-import { LanguageSelect } from "./language-select.js";
+import { LanguageSelect, translatableLanguage } from "./language-select.js";
 import { localizeDocument } from "./localization.js";
 import { DocumentText } from "./page-text.js";
 import { PageTheme } from "./page-theme.js";
@@ -64,7 +64,6 @@ class PdfTranslatorViewer {
         this.#handle(this.#showPageTranslation(pageNumber));
       }
     });
-
     this.#eventBus.on("pagechanging", ({ pageNumber }) => this.#translation?.focusOn(pageNumber));
 
     this.#controls.showOriginal.addEventListener("click", () => this.#showOriginal());
@@ -363,7 +362,7 @@ class PdfTranslatorViewer {
   }
 
   static #preferredTargetLanguage() {
-    return localStorage.getItem(TARGET_LANGUAGE_KEY) ?? new Intl.Locale(navigator.language).language;
+    return localStorage.getItem(TARGET_LANGUAGE_KEY) ?? translatableLanguage(navigator.language);
   }
 }
 
