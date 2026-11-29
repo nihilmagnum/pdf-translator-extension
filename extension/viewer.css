@@ -350,11 +350,13 @@ fieldset:disabled :disabled {
   visibility: visible;
 }
 
+/* Слой лежит поверх ссылок и текста страницы, поэтому нажатия ловят только абзацы перевода. */
 .translationLayer {
   position: absolute;
   inset: 0;
   container-type: size;
   z-index: 1;
+  pointer-events: none;
 }
 
 .showsOriginal .translationLayer {
@@ -370,6 +372,7 @@ fieldset:disabled :disabled {
   overflow-wrap: break-word;
   hyphens: auto;
   cursor: text;
+  pointer-events: auto;
 }
 
 .translatedParagraph.singleLine {
