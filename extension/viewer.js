@@ -54,6 +54,8 @@ class PdfTranslatorViewer {
       }
     });
 
+    this.#eventBus.on("pagechanging", ({ pageNumber }) => this.#translation?.focusOn(pageNumber));
+
     this.#controls.showOriginal.addEventListener("click", () => this.#showOriginal());
     this.#controls.showTranslation.addEventListener("click", () => this.#handle(this.#showTranslation()));
     this.#sourceLanguage.onChange(() => this.#handle(this.#changeLanguages()));
@@ -137,6 +139,7 @@ class PdfTranslatorViewer {
     if (!translation) {
       return;
     }
+    translation.focusOn(this.#pdfViewer.currentPageNumber);
     this.#translation = translation;
     this.#renderProgress();
     for (let index = 0; index < this.#pdfViewer.pagesCount; index++) {

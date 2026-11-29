@@ -64,6 +64,9 @@ export class DocumentTranslation {
   #translator;
   #abortController = new AbortController();
   #pages = new PromiseCache((pageNumber) => this.#translatePage(pageNumber));
+  #queue = [];
+  #isTranslatingQueue = false;
+  #focusPageNumber = 1;
 
   constructor({ documentText, pair, translator }) {
     this.#documentText = documentText;
@@ -84,6 +87,11 @@ export class DocumentTranslation {
     return this.#pages.get(pageNumber);
   }
 
+  /** Страница, которую читают: абзацы её и ближайших к ней страниц переводятся первыми. */
+  focusOn(pageNumber) {
+    this.#focusPageNumber = pageNumber;
+  }
+
   stop() {
     this.#abortController.abort();
     this.#translator.destroy();
@@ -91,12 +99,89 @@ export class DocumentTranslation {
 
   async #translatePage(pageNumber) {
     const pageText = await this.#documentText.page(pageNumber);
-    const paragraphs = [];
-    for (const paragraph of pageText.paragraphs) {
-      const translation = await this.#translator.translate(paragraph.text, { signal: this.#abortController.signal });
-      paragraphs.push(new TranslatedParagraph({ paragraph, translation }));
+    const queuedPage = new QueuedPage(pageNumber, pageText.paragraphs);
+    if (!queuedPage.isComplete) {
+      this.#queue.push(queuedPage);
+      this.#translateQueue();
     }
-    return new TranslatedPage({ pageText, language: this.#pair.target, paragraphs });
+    return new TranslatedPage({
+      pageText,
+      language: this.#pair.target,
+      paragraphs: await queuedPage.translatedParagraphs,
+    });
+  }
+
+  async #translateQueue() {
+    if (this.#isTranslatingQueue) {
+      return;
+    }
+    this.#isTranslatingQueue = true;
+    try {
+      while (this.#queue.length > 0) {
+        const queuedPage = this.#nearestQueuedPage();
+        try {
+          const { text } = queuedPage.nextParagraph;
+          queuedPage.addTranslation(await this.#translator.translate(text, { signal: this.#abortController.signal }));
+          if (queuedPage.isComplete) {
+            this.#dequeue(queuedPage);
+          }
+        } catch (error) {
+          this.#dequeue(queuedPage);
+          queuedPage.fail(error);
+        }
+      }
+    } finally {
+      this.#isTranslatingQueue = false;
+    }
+  }
+
+  #nearestQueuedPage() {
+    const distance = (queuedPage) => Math.abs(queuedPage.pageNumber - this.#focusPageNumber);
+    return this.#queue.reduce((nearest, queuedPage) => {
+      return distance(queuedPage) < distance(nearest) ? queuedPage : nearest;
+    });
+  }
+
+  #dequeue(queuedPage) {
+    this.#queue.splice(this.#queue.indexOf(queuedPage), 1);
+  }
+}
+
+/** Страница в очереди перевода. */
+class QueuedPage {
+  #paragraphs;
+  #translatedParagraphs = [];
+  #completion = Promise.withResolvers();
+
+  constructor(pageNumber, paragraphs) {
+    this.pageNumber = pageNumber;
+    this.#paragraphs = paragraphs;
+    if (this.isComplete) {
+      this.#completion.resolve(this.#translatedParagraphs);
+    }
+  }
+
+  get translatedParagraphs() {
+    return this.#completion.promise;
+  }
+
+  get nextParagraph() {
+    return this.#paragraphs[this.#translatedParagraphs.length];
+  }
+
+  get isComplete() {
+    return this.#translatedParagraphs.length === this.#paragraphs.length;
+  }
+
+  addTranslation(translation) {
+    this.#translatedParagraphs.push(new TranslatedParagraph({ paragraph: this.nextParagraph, translation }));
+    if (this.isComplete) {
+      this.#completion.resolve(this.#translatedParagraphs);
+    }
+  }
+
+  fail(error) {
+    this.#completion.reject(error);
   }
 }
 
