@@ -1,3 +1,5 @@
+import { PromiseCache } from "./promise-cache.js";
+
 export const TranslatorAvailability = Object.freeze({
   READY: "ready",
   DOWNLOAD: "download",
@@ -61,7 +63,7 @@ export class DocumentTranslation {
   #pair;
   #translator;
   #abortController = new AbortController();
-  #pages = new Map();
+  #pages = new PromiseCache((pageNumber) => this.#translatePage(pageNumber));
 
   constructor({ documentText, pair, translator }) {
     this.#documentText = documentText;
@@ -79,9 +81,6 @@ export class DocumentTranslation {
   }
 
   page(pageNumber) {
-    if (!this.#pages.has(pageNumber)) {
-      this.#pages.set(pageNumber, this.#translatePage(pageNumber));
-    }
     return this.#pages.get(pageNumber);
   }
 

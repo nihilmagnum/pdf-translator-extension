@@ -39,6 +39,7 @@ class PdfTranslatorViewer {
   #translation = null;
   #layers = new Map();
   #pendingPages = 0;
+  #failedPages = new Map();
   #showsTranslation = false;
 
   constructor() {
@@ -196,6 +197,7 @@ class PdfTranslatorViewer {
   #stopTranslation() {
     this.#translation?.stop();
     this.#translation = null;
+    this.#failedPages.clear();
     for (const layer of this.#layers.values()) {
       layer.remove();
     }
@@ -214,10 +216,17 @@ class PdfTranslatorViewer {
       if (translation !== this.#translation) {
         return;
       }
+      this.#failedPages.delete(pageNumber);
       if (!this.#layers.has(pageNumber)) {
         this.#layers.set(pageNumber, new TranslationLayer(translatedPage));
       }
       this.#layers.get(pageNumber).attachTo(this.#pdfViewer.getPageView(pageNumber - 1).div);
+    } catch (error) {
+      if (translation !== this.#translation) {
+        return;
+      }
+      console.error(error);
+      this.#failedPages.set(pageNumber, error);
     } finally {
       this.#pendingPages--;
       this.#renderProgress();
@@ -237,9 +246,15 @@ class PdfTranslatorViewer {
   }
 
   #renderProgress() {
-    if (this.#translation) {
-      this.#setStatus(this.#pendingPages > 0 ? chrome.i18n.getMessage("translating") : "");
+    if (!this.#translation) {
+      return;
     }
+    if (this.#pendingPages > 0) {
+      this.#setStatus(chrome.i18n.getMessage("translating"));
+      return;
+    }
+    const [failure] = this.#failedPages.values();
+    this.#setStatus(failure ? chrome.i18n.getMessage("translationFailed", failure.message) : "");
   }
 
   #setStatus(message) {

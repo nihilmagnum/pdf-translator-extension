@@ -1,3 +1,4 @@
+import { PromiseCache } from "./promise-cache.js";
 import { Util } from "./vendor/pdfjs/pdf.min.mjs";
 
 const DEFAULT_ASCENT = 0.8;
@@ -77,16 +78,13 @@ export class PageText {
 
 export class DocumentText {
   #pdfDocument;
-  #pages = new Map();
+  #pages = new PromiseCache((pageNumber) => this.#readPage(pageNumber));
 
   constructor(pdfDocument) {
     this.#pdfDocument = pdfDocument;
   }
 
   page(pageNumber) {
-    if (!this.#pages.has(pageNumber)) {
-      this.#pages.set(pageNumber, this.#readPage(pageNumber));
-    }
     return this.#pages.get(pageNumber);
   }
 
