@@ -10,6 +10,6 @@
     "build": "rm -f pdf-translator.zip && cd extension && zip -qr -X ../pdf-translator.zip . -x '*.DS_Store'"
   },
   "devDependencies": {
-    "pdfjs-dist": "6.3.289"
+    "pdfjs-dist": "6.5.438"
   }
 }
