@@ -349,6 +349,45 @@ fieldset:disabled :disabled {
   color: var(--accent-fg);
 }
 
+.textButton:hover {
+  background: var(--hover-bg);
+}
+
+.passwordDialog {
+  width: 320px;
+  padding: 20px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--toolbar-bg);
+  color: var(--fg);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 50%);
+}
+
+.passwordDialog::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+
+.passwordDialog form {
+  display: grid;
+  gap: 16px;
+}
+
+.passwordDialog input {
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--field-bg);
+}
+
+/* Enter в поле нажимает первую кнопку формы, поэтому «Открыть» стоит первой, а показывается справа. */
+.dialogButtons {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: flex-start;
+  gap: 8px;
+}
+
 .darkPages .pdfViewer .page {
   --page-bg-color: #1a1a1a;
 }

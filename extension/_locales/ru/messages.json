@@ -134,5 +134,20 @@
   },
   "allowAccess": {
     "message": "Разрешить"
+  },
+  "enterPassword": {
+    "message": "Введите пароль, чтобы открыть этот PDF"
+  },
+  "wrongPassword": {
+    "message": "Неверный пароль, попробуйте ещё раз"
+  },
+  "passwordNotEntered": {
+    "message": "PDF защищён паролем: обновите страницу, чтобы ввести его"
+  },
+  "cancel": {
+    "message": "Отмена"
+  },
+  "open": {
+    "message": "Открыть"
   }
 }

@@ -134,5 +134,20 @@
   },
   "allowAccess": {
     "message": "Allow"
+  },
+  "enterPassword": {
+    "message": "Enter the password to open this PDF"
+  },
+  "wrongPassword": {
+    "message": "Wrong password, try again"
+  },
+  "passwordNotEntered": {
+    "message": "The PDF is password-protected: reload the page to enter the password"
+  },
+  "cancel": {
+    "message": "Cancel"
+  },
+  "open": {
+    "message": "Open"
   }
 }

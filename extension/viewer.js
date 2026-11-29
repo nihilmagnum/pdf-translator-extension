@@ -1,10 +1,11 @@
-import { getDocument, getPdfFilenameFromUrl, GlobalWorkerOptions } from "./vendor/pdfjs/pdf.min.mjs";
+import { getDocument, getPdfFilenameFromUrl, GlobalWorkerOptions, PasswordResponses } from "./vendor/pdfjs/pdf.min.mjs";
 import { EventBus, PDFLinkService, PDFViewer, RenderingStates } from "./vendor/pdfjs/pdf_viewer.mjs";
 import { ImageRegions } from "./image-regions.js";
 import { LanguageSelect } from "./language-select.js";
 import { localizeDocument } from "./localization.js";
 import { DocumentText } from "./page-text.js";
 import { PageTheme } from "./page-theme.js";
+import { PasswordDialog } from "./password-dialog.js";
 import { Sidebar } from "./sidebar.js";
 import { SiteAccess, SiteAccessPrompt } from "./site-access.js";
 import { TranslationLayer } from "./translation-layer.js";
@@ -15,6 +16,13 @@ const PDFJS_URL = new URL("vendor/pdfjs/", import.meta.url);
 const TARGET_LANGUAGE_KEY = "targetLanguage";
 
 GlobalWorkerOptions.workerSrc = new URL("pdf.worker.min.mjs", PDFJS_URL).href;
+
+class PasswordNotEnteredError extends Error {
+  constructor() {
+    super("The password was not entered");
+    this.name = "PasswordNotEnteredError";
+  }
+}
 
 class PdfTranslatorViewer {
   #controls = PdfTranslatorViewer.#findControls();
@@ -35,6 +43,7 @@ class PdfTranslatorViewer {
   });
   #sourceLanguage = new LanguageSelect(this.#controls.sourceLanguage);
   #targetLanguage = new LanguageSelect(this.#controls.targetLanguage);
+  #passwordDialog = new PasswordDialog(this.#controls.passwordDialog);
   #siteAccessPrompt = new SiteAccessPrompt(this.#controls.siteAccess);
   #documentText = null;
   #translationPreparation = null;
@@ -74,6 +83,10 @@ class PdfTranslatorViewer {
       this.#setStatus(chrome.i18n.getMessage("loadingPdf"));
       await this.#load(url.href);
     } catch (error) {
+      if (error instanceof PasswordNotEnteredError) {
+        this.#setStatus(chrome.i18n.getMessage("passwordNotEntered"));
+        return;
+      }
       console.error(error);
       this.#setStatus(chrome.i18n.getMessage("openFailed", error.message));
       return;
@@ -83,14 +96,7 @@ class PdfTranslatorViewer {
   }
 
   async #load(url) {
-    const pdfDocument = await getDocument({
-      url,
-      withCredentials: true,
-      cMapUrl: new URL("cmaps/", PDFJS_URL).href,
-      iccUrl: new URL("iccs/", PDFJS_URL).href,
-      standardFontDataUrl: new URL("standard_fonts/", PDFJS_URL).href,
-      wasmUrl: new URL("wasm/", PDFJS_URL).href,
-    }).promise;
+    const pdfDocument = await this.#loadDocument(url);
     this.#pdfViewer.setDocument(pdfDocument);
     this.#linkService.setDocument(pdfDocument);
     this.#toolbar.setDocument(pdfDocument, url);
@@ -98,6 +104,33 @@ class PdfTranslatorViewer {
     this.#documentText = new DocumentText(pdfDocument);
     document.title = await PdfTranslatorViewer.#documentTitle(pdfDocument, url);
     this.#controls.title.textContent = document.title;
+  }
+
+  async #loadDocument(url) {
+    const loadingTask = getDocument({
+      url,
+      withCredentials: true,
+      cMapUrl: new URL("cmaps/", PDFJS_URL).href,
+      iccUrl: new URL("iccs/", PDFJS_URL).href,
+      standardFontDataUrl: new URL("standard_fonts/", PDFJS_URL).href,
+      wasmUrl: new URL("wasm/", PDFJS_URL).href,
+    });
+    let passwordNotEntered = false;
+    loadingTask.onPassword = async (updatePassword, reason) => {
+      const message = reason === PasswordResponses.INCORRECT_PASSWORD ? "wrongPassword" : "enterPassword";
+      const password = await this.#passwordDialog.ask(chrome.i18n.getMessage(message));
+      if (password === null) {
+        passwordNotEntered = true;
+        loadingTask.destroy();
+      } else {
+        updatePassword(password);
+      }
+    };
+    try {
+      return await loadingTask.promise;
+    } catch (error) {
+      throw passwordNotEntered ? new PasswordNotEnteredError() : error;
+    }
   }
 
   async #translateDocument() {
@@ -295,6 +328,11 @@ class PdfTranslatorViewer {
       showOriginal: byId("show-original"),
       showTranslation: byId("show-translation"),
       pageTheme: byId("page-theme"),
+      passwordDialog: {
+        dialog: byId("password-dialog"),
+        prompt: byId("password-prompt"),
+        input: byId("password"),
+      },
       siteAccess: {
         root: byId("site-access"),
         message: byId("site-access-message"),

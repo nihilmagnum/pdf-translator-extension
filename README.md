@@ -22,7 +22,7 @@ Requires Chrome 138 or later.
 Open a PDF and click the extension icon or choose "Translate PDF" in the context menu. The document opens
 in the extension's viewer, its language is detected automatically, and the translation appears as the pages render.
 The first time you open a PDF from a site, the viewer asks for access to that site: the extension downloads the file
-again and reads only the sites you allowed.
+again and reads only the sites you allowed. Password-protected PDFs ask for the password.
 It translates between any of the languages supported by Chrome's built-in translator; the target language defaults
 to the browser language. The languages and the Original / Translation switch are on the top toolbar, along with
 the page number, zoom and a button to download the original file. On the left are page thumbnails and the outline,

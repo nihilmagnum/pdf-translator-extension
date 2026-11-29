@@ -91,5 +91,16 @@
     <span id="site-access-message"></span>
     <button id="site-access-allow" class="primaryButton" type="button" data-i18n="allowAccess"></button>
   </div>
+
+  <dialog id="password-dialog" class="passwordDialog">
+    <form method="dialog">
+      <label id="password-prompt" for="password"></label>
+      <input id="password" type="password" autocomplete="off" required>
+      <div class="dialogButtons">
+        <button class="primaryButton" value="open" data-i18n="open"></button>
+        <button class="textButton" value="cancel" formnovalidate data-i18n="cancel"></button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>
