@@ -22,6 +22,6 @@
     "service_worker": "background.js",
     "type": "module"
   },
-  "permissions": ["contextMenus"],
+  "permissions": ["contextMenus", "scripting"],
   "host_permissions": ["<all_urls>"]
 }

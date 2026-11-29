@@ -119,5 +119,11 @@
     "placeholders": {
       "error": { "content": "$1" }
     }
+  },
+  "noPdfOnPage": {
+    "message": "No PDF on this page"
+  },
+  "allowFileAccess": {
+    "message": "Turn on “Allow access to file URLs” on the extension's card to translate local files"
   }
 }
