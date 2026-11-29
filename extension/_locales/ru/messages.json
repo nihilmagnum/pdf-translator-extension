@@ -125,5 +125,14 @@
   },
   "allowFileAccess": {
     "message": "Чтобы переводить локальные файлы, включите «Разрешить открывать файлы по ссылкам» на карточке расширения"
+  },
+  "siteAccessNeeded": {
+    "message": "Чтобы открыть PDF, разрешите доступ к $HOST$",
+    "placeholders": {
+      "host": { "content": "$1", "example": "example.com" }
+    }
+  },
+  "allowAccess": {
+    "message": "Разрешить"
   }
 }

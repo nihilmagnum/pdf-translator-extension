@@ -6,6 +6,7 @@ import { localizeDocument } from "./localization.js";
 import { DocumentText } from "./page-text.js";
 import { PageTheme } from "./page-theme.js";
 import { Sidebar } from "./sidebar.js";
+import { SiteAccess, SiteAccessPrompt } from "./site-access.js";
 import { TranslationLayer } from "./translation-layer.js";
 import { DocumentTranslation, LanguageDetection, LanguagePair, TranslatorAvailability } from "./translation.js";
 import { ViewerToolbar } from "./viewer-toolbar.js";
@@ -34,6 +35,7 @@ class PdfTranslatorViewer {
   });
   #sourceLanguage = new LanguageSelect(this.#controls.sourceLanguage);
   #targetLanguage = new LanguageSelect(this.#controls.targetLanguage);
+  #siteAccessPrompt = new SiteAccessPrompt(this.#controls.siteAccess);
   #documentText = null;
   #translationPreparation = null;
   #translation = null;
@@ -65,15 +67,18 @@ class PdfTranslatorViewer {
     });
   }
 
-  async open(url) {
-    this.#setStatus(chrome.i18n.getMessage("loadingPdf"));
+  async open(file) {
     try {
-      await this.#load(url);
+      const url = new URL(file);
+      await this.#siteAccessPrompt.obtain(new SiteAccess(url));
+      this.#setStatus(chrome.i18n.getMessage("loadingPdf"));
+      await this.#load(url.href);
     } catch (error) {
       console.error(error);
       this.#setStatus(chrome.i18n.getMessage("openFailed", error.message));
       return;
     }
+    this.#setStatus("");
     this.#handle(this.#translateDocument());
   }
 
@@ -290,6 +295,11 @@ class PdfTranslatorViewer {
       showOriginal: byId("show-original"),
       showTranslation: byId("show-translation"),
       pageTheme: byId("page-theme"),
+      siteAccess: {
+        root: byId("site-access"),
+        message: byId("site-access-message"),
+        allow: byId("site-access-allow"),
+      },
       toolbar: {
         viewerContainer: byId("viewer-container"),
         navigation: byId("navigation"),

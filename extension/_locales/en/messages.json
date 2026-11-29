@@ -125,5 +125,14 @@
   },
   "allowFileAccess": {
     "message": "Turn on “Allow access to file URLs” on the extension's card to translate local files"
+  },
+  "siteAccessNeeded": {
+    "message": "To open the PDF, allow access to $HOST$",
+    "placeholders": {
+      "host": { "content": "$1", "example": "example.com" }
+    }
+  },
+  "allowAccess": {
+    "message": "Allow"
   }
 }

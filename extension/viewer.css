@@ -327,6 +327,28 @@ fieldset:disabled :disabled {
   display: none;
 }
 
+.siteAccess {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 8px;
+}
+
+.primaryButton,
+.textButton {
+  height: 32px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  cursor: pointer;
+}
+
+.primaryButton {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
 .darkPages .pdfViewer .page {
   --page-bg-color: #1a1a1a;
 }
