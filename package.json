@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "postinstall": "node scripts/copy-pdfjs.mjs",
-    "test": "node --test \"tests/*.test.js\""
+    "test": "node --test \"tests/*.test.js\"",
+    "build": "rm -f pdf-translator.zip && cd extension && zip -qr -X ../pdf-translator.zip . -x '*.DS_Store'"
   },
   "devDependencies": {
     "pdfjs-dist": "6.3.289"
