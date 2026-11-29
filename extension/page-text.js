@@ -88,12 +88,19 @@ export class DocumentText {
     return this.#pages.get(pageNumber);
   }
 
-  /** Текст первых страниц, по которому определяется язык документа. */
+  /** Текст первых страниц с текстом для определения языка; пустой, если текста нет во всём документе. */
   async languageSample() {
     let text = "";
-    const lastPage = Math.min(this.#pdfDocument.numPages, LANGUAGE_SAMPLE_PAGES);
-    for (let pageNumber = 1; pageNumber <= lastPage && text.length < LANGUAGE_SAMPLE_LENGTH; pageNumber++) {
-      text += `${(await this.page(pageNumber)).plainText}\n`;
+    let sampledPages = 0;
+    for (let pageNumber = 1; pageNumber <= this.#pdfDocument.numPages; pageNumber++) {
+      const { plainText } = await this.page(pageNumber);
+      if (plainText) {
+        text += `${plainText}\n`;
+        sampledPages++;
+      }
+      if (sampledPages === LANGUAGE_SAMPLE_PAGES || text.length >= LANGUAGE_SAMPLE_LENGTH) {
+        break;
+      }
     }
     return text.slice(0, LANGUAGE_SAMPLE_LENGTH).trim();
   }

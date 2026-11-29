@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { PageText } from "../extension/page-text.js";
+import { DocumentText, PageText } from "../extension/page-text.js";
 
 const PAGE_HEIGHT = 800;
 const VIEWPORT = { width: 600, height: PAGE_HEIGHT, transform: [1, 0, 0, -1, 0, PAGE_HEIGHT] };
@@ -71,4 +71,18 @@ test("колонки, выведенные построчно, не склеив
 
 test("формула не считается абзацем", () => {
   assert.deepEqual(paragraphTexts([textItem("f(x) = ax + b, x ∈ [0, 1]", { x: 72, y: 700 })]), []);
+});
+
+test("язык определяется по страницам с текстом, даже если перед ними идут страницы без текста", async () => {
+  const prose = "Translation keeps the layout of every page intact.";
+  const pages = [...Array(6).fill([]), [textItem(prose, { x: 72, y: 700 })]];
+  const pdfDocument = {
+    numPages: pages.length,
+    getPage: async (pageNumber) => ({
+      getTextContent: async () => textContent(pages[pageNumber - 1]),
+      getViewport: () => VIEWPORT,
+    }),
+  };
+
+  assert.equal(await new DocumentText(pdfDocument).languageSample(), prose);
 });
