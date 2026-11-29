@@ -12,6 +12,7 @@ export class TranslationLayer {
     this.#element = document.createElement("div");
     this.#element.className = "translationLayer";
     this.#element.lang = translatedPage.language;
+    this.#element.dir = new Intl.Locale(translatedPage.language).getTextInfo().direction;
     this.#element.append(...translatedPage.paragraphs.map(
       (translatedParagraph) => TranslationLayer.#renderParagraph(translatedPage.pageText, translatedParagraph),
     ));
