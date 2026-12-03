@@ -1,6 +1,6 @@
 const THUMBNAIL_WIDTH = 108;
 
-/** Список миниатюр страниц: рисует их по мере прокрутки и подсвечивает текущую страницу. */
+/** List of page thumbnails: renders them as they scroll into view and highlights the current page. */
 export class ThumbnailList {
   #container;
   #pdfViewer;
@@ -23,7 +23,7 @@ export class ThumbnailList {
 
   async setDocument(pdfDocument) {
     this.#pdfDocument = pdfDocument;
-    // Размеры остальных страниц неизвестны до отрисовки, поэтому заглушки берут пропорции первой.
+    // The other pages' sizes are unknown until they render, so placeholders take the first page's proportions.
     const { width, height } = (await pdfDocument.getPage(1)).getViewport({ scale: 1 });
     for (let pageNumber = 1; pageNumber <= pdfDocument.numPages; pageNumber++) {
       const thumbnail = new Thumbnail(pageNumber, width / height, () => {
@@ -41,7 +41,7 @@ export class ThumbnailList {
     for (const entry of entries.filter((each) => each.isIntersecting)) {
       this.#observer.unobserve(entry.target);
       const thumbnail = this.#byElement.get(entry.target);
-      // Миниатюры рисуются по одной, чтобы не отнимать воркер PDF.js у страниц просмотрщика.
+      // Thumbnails render one at a time so that they don't take the PDF.js worker away from the viewer's pages.
       this.#renderQueue = this.#renderQueue
         .then(() => thumbnail.render(this.#pdfDocument))
         .catch((error) => console.error(error));
@@ -93,7 +93,7 @@ class Thumbnail {
     canvas.width = Math.ceil(viewport.width);
     canvas.height = Math.ceil(viewport.height);
     await page.render({ canvas, viewport }).promise;
-    // Картинка вместо холста: сотни отрисованных холстов держали бы в памяти несжатые пиксели.
+    // An image rather than a canvas: hundreds of rendered canvases would keep uncompressed pixels in memory.
     const blob = await new Promise((resolve) => canvas.toBlob(resolve));
     this.#image.src = URL.createObjectURL(blob);
     this.#image.style.aspectRatio = String(width / height);

@@ -7,7 +7,7 @@ const VIEWPORT = { width: 600, height: PAGE_HEIGHT, transform: [1, 0, 0, -1, 0, 
 const FONT_SIZE = 10;
 const CHARACTER_WIDTH = 0.5 * FONT_SIZE;
 
-/** Фрагмент текста, как его отдаёт getTextContent: координаты в единицах PDF с осью y вверх. */
+/** A text item as getTextContent returns it: coordinates in PDF units with the y axis pointing up. */
 function textItem(str, { x, y, width = str.length * CHARACTER_WIDTH }) {
   return { str, fontName: "body", transform: [FONT_SIZE, 0, 0, FONT_SIZE, x, y], width, hasEOL: false };
 }
@@ -20,7 +20,7 @@ function paragraphTexts(items) {
   return PageText.fromTextContent(textContent(items), VIEWPORT).paragraphs.map((paragraph) => paragraph.text);
 }
 
-test("строки абзаца собираются в один абзац, а слово, перенесённое по слогам, склеивается", () => {
+test("joins the lines of a paragraph and a word hyphenated across them", () => {
   const texts = paragraphTexts([
     textItem("Modern translation systems handle scientific docu-", { x: 72, y: 700 }),
     textItem("ments without sending their text to a remote server.", { x: 72, y: 688 }),
@@ -31,7 +31,7 @@ test("строки абзаца собираются в один абзац, а 
   ]);
 });
 
-test("увеличенный интервал между строками начинает новый абзац", () => {
+test("starts a new paragraph after a wider line gap", () => {
   const texts = paragraphTexts([
     textItem("The first paragraph describes how pages are read", { x: 72, y: 700 }),
     textItem("and how their lines are grouped into paragraphs", { x: 72, y: 688 }),
@@ -45,7 +45,7 @@ test("увеличенный интервал между строками нач
   ]);
 });
 
-test("заголовок не забирает первую строку абзаца под ним", () => {
+test("keeps a heading from taking the first line of the paragraph below it", () => {
   const texts = paragraphTexts([
     textItem("Why cities stay warm at night", { x: 72, y: 700 }),
     textItem("Asphalt and concrete absorb sunlight during", { x: 72, y: 684 }),
@@ -60,7 +60,7 @@ test("заголовок не забирает первую строку абз�
   ]);
 });
 
-test("колонки, выведенные построчно, не склеиваются в одну строку через промежуток между ними", () => {
+test("keeps columns drawn line by line from joining across the gap between them", () => {
   const leftColumn = [
     "Translation models work locally",
     "and keep every document private",
@@ -84,11 +84,11 @@ test("колонки, выведенные построчно, не склеив
   assert.ok(texts.every((text) => !(mentions(text, leftColumn) && mentions(text, rightColumn))), texts.join("\n"));
 });
 
-test("формула не считается абзацем", () => {
+test("doesn't take a formula for a paragraph", () => {
   assert.deepEqual(paragraphTexts([textItem("f(x) = ax + b, x ∈ [0, 1]", { x: 72, y: 700 })]), []);
 });
 
-test("язык определяется по страницам с текстом, даже если перед ними идут страницы без текста", async () => {
+test("samples the language from pages with text even when pages without text come first", async () => {
   const prose = "Translation keeps the layout of every page intact.";
   const pages = [...Array(6).fill([]), [textItem(prose, { x: 72, y: 700 })]];
   const pdfDocument = {

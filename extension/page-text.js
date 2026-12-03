@@ -3,28 +3,28 @@ import { Util } from "./vendor/pdfjs/pdf.min.mjs";
 
 const DEFAULT_ASCENT = 0.8;
 const SINGLE_LINE_HEIGHT = 1.2;
-// Разрывы между фрагментами в em. pdf.js сам вставляет пробел в разрывы до 0.6 em, а на больших делит текст на фрагменты.
+// Gaps between runs, in em. pdf.js itself puts a space into gaps up to 0.6 em and splits text into runs at wider ones.
 const MIN_WORD_GAP = 0.15;
 const MAX_WORD_GAP = 0.6;
 const MAX_ROW_GAP = 1.5;
-// Строки выше и ниже, по которым видно, продолжается ли разрыв: не дальше трёх кеглей по вертикали.
+// Lines above and below that show whether a gap continues: at most three font sizes away vertically.
 const MAX_NEIGHBOUR_DISTANCE = 3;
-// Насколько, в кеглях, строка абзаца может начинаться левее предыдущих, как после абзацного отступа.
+// How far left of the previous lines, in font sizes, a paragraph line may start, as after an indent.
 const MAX_INDENT = 3;
-// Начертание букв выступает за ширину знаков, которой меряется строка.
+// Glyphs stick out beyond the advance widths a line is measured by.
 const GLYPH_OVERHANG = 0.1;
 const LANGUAGE_SAMPLE_PAGES = 5;
 const LANGUAGE_SAMPLE_LENGTH = 2000;
-// Слово: три и больше букв подряд. Буквы, слитые с цифрами или математическими буквами (𝑥, 𝜃), как в m2c2,
-// v0 или sin𝑥, это обозначения, а не слова.
+// A word is three or more letters in a row. Letters fused with digits or math letters (𝑥, 𝜃), as in m2c2,
+// v0 or sin𝑥, are notation, not words.
 const WORD = /(?<![\p{L}\p{N}])[\p{L}--[\u{1D400}-\u{1D7FF}]]{3,}(?![\p{L}\p{N}])/gv;
 const MATH_FUNCTIONS = new Set([
   "sin", "cos", "tan", "cot", "sec", "csc", "sinh", "cosh", "tanh", "arcsin", "arccos", "arctan",
   "log", "exp", "lim", "sup", "inf", "max", "min", "arg", "det", "dim", "ker", "deg", "gcd", "lcm", "mod",
 ]);
-// Доля символов абзаца, которую должны занимать слова, чтобы это был текст, а не формула.
+// Share of a paragraph's characters that words must take up for it to be text rather than a formula.
 const MIN_PROSE_SHARE = 0.5;
-// Три буквы бывают и у обозначений вроде TKR или GeV, поэтому в тексте должно быть хотя бы одно слово длиннее.
+// Notation like TKR or GeV has three letters too, so text must have at least one longer word.
 const MIN_LONG_WORD = 4;
 const HYPHENATED_END = /\p{L}[-\u00AD]$/u;
 const LOWERCASE_START = /^\p{Ll}/u;
@@ -39,7 +39,7 @@ export class PageBox {
   }
 }
 
-/** Абзац страницы: текст и место, которое он занимает в единицах страницы при масштабе 1. */
+/** A page paragraph: its text and the area it takes up in page units at scale 1. */
 export class Paragraph {
   constructor({ text, box, lineCount, fontSize, lineHeight, fontFamily }) {
     this.text = text;
@@ -60,7 +60,7 @@ export class PageText {
     Object.freeze(this);
   }
 
-  /** viewport должен быть с масштабом 1. */
+  /** viewport must be at scale 1. */
   static fromTextContent(textContent, viewport) {
     const runs = textContent.items
       .map((item) => TextRun.fromItem(item, textContent.styles[item.fontName], viewport))
@@ -88,7 +88,7 @@ export class DocumentText {
     return this.#pages.get(pageNumber);
   }
 
-  /** Текст первых страниц с текстом для определения языка; пустой, если текста нет во всём документе. */
+  /** Text of the first pages that have text, for language detection; empty if the document has no text at all. */
   async languageSample() {
     let text = "";
     let sampledPages = 0;
@@ -111,7 +111,7 @@ export class DocumentText {
   }
 }
 
-/** Фрагмент текста, который PDF выводит одной командой, в координатах страницы. */
+/** A piece of text that the PDF draws with one command, in page coordinates. */
 class TextRun {
   constructor({ text, left, right, top, bottom, baseline, fontSize, fontFamily, isHorizontal }) {
     this.text = text;
@@ -165,7 +165,7 @@ class TextLine {
     );
   }
 
-  /** runs должны идти в порядке вывода на странице. */
+  /** runs must be in the order they are drawn on the page. */
   static group(runs) {
     const rows = TextLine.#rows(runs).map((each) => new TextLine(each));
     return rows.flatMap((row) => row.#splitAtGutters(rows));
@@ -199,14 +199,14 @@ class TextLine {
     return Math.max(...this.#runs.map((run) => run.bottom));
   }
 
-  /** Слово набрано одним шрифтом, поэтому лежит в одном фрагменте; буквы из разных фрагментов, как Seiθ, это формула. */
+  /** A word is set in one font and so lies in one run; letters from different runs, like Seiθ, are a formula. */
   get words() {
     return this.#runs.flatMap((run) => [...run.text.matchAll(WORD)].map(([word]) => word));
   }
 
   /**
-   * Разрыв шире пробела бывает и между колонками или ячейками таблицы, и после точки в строке, растянутой
-   * выключкой по ширине. Промежуток между колонками отличает то, что он продолжается в строках выше и ниже.
+   * A gap wider than a space occurs both between columns or table cells and after a period in a line stretched
+   * by justification. A gap between columns is the one that continues in the lines above and below.
    */
   #splitAtGutters(rows) {
     const parts = [[this.#runs[0]]];
@@ -226,7 +226,7 @@ class TextLine {
       const distance = Math.abs(row.baseline - this.baseline);
       return distance > 0.5 * this.fontSize && distance < MAX_NEIGHBOUR_DISTANCE * this.fontSize;
     });
-    // Соседняя строка с ячейками таблицы сама разбита на несколько рядов на одной высоте.
+    // A neighboring line of table cells is itself split into several rows at the same height.
     const neighbours = nearby
       .map((row) => nearby
         .filter((other) => Math.abs(other.baseline - row.baseline) < 0.5 * this.fontSize)
@@ -235,7 +235,7 @@ class TextLine {
     return neighbours.length > 0 && neighbours.every((runs) => TextLine.#hasWideGapAt(runs, x));
   }
 
-  /** Узкие просветы между символами формулы не в счёт: колонку разделяет такой же широкий разрыв. */
+  /** Narrow gaps between the symbols of a formula don't count: columns are separated by an equally wide gap. */
   static #hasWideGapAt(lineRuns, x) {
     const runs = lineRuns.toSorted((left, right) => left.left - right.left);
     let reached = runs[0];
@@ -251,8 +251,8 @@ class TextLine {
   }
 
   /**
-   * Конец строки определяется по геометрии: hasEOL из pdf.js стоит и после индексов внутри строки.
-   * Если индекс или знак корня всё же отделился в свой ряд, следующий за ним текст возвращается в ряд перед ним.
+   * The end of a line is found from geometry: pdf.js also sets hasEOL after sub- and superscripts inside a line.
+   * If a script or a radical sign still ends up in a row of its own, the text after it returns to the row before it.
    */
   static #rows(runs) {
     const rows = [];
@@ -268,8 +268,8 @@ class TextLine {
   }
 
   /**
-   * По высоте фрагмент сверяется с основным текстом ряда, а не с соседом: сосед может быть индексом или чертой
-   * над буквой. Назад фрагмент может начинаться до конца основного текста: так нижний индекс стоит под верхним.
+   * A run is matched by height against the main text of the row, not against its neighbor, which may be a script
+   * or a bar over a letter. A run may start before the main text ends, as a subscript sitting under a superscript.
    */
   static #continuesRow(row, run) {
     const main = row.reduce((longest, each) => (each.text.length > longest.text.length ? each : longest));
@@ -328,7 +328,7 @@ class ParagraphDraft {
     }
     const left = Math.min(...this.#lines.map((each) => each.left));
     const right = Math.max(...this.#lines.map((each) => each.right));
-    // Так номер формулы у правого края не склеивается со следующей строкой текста.
+    // This keeps an equation number at the right margin from merging with the next line of text.
     return line.left > left - MAX_INDENT * fontSize && Math.min(line.right, right) - Math.max(line.left, left) > 0;
   }
 
@@ -336,7 +336,7 @@ class ParagraphDraft {
     this.#lines.push(line);
   }
 
-  /** Вторая строка ближе к следующей, чем к первой: первая стоит отдельно, как заголовок над абзацем. */
+  /** The second line is closer to the next one than to the first, so the first stands alone, like a heading. */
   #standsApartFromSecondLine(line) {
     if (this.#lines.length !== 2) {
       return false;
@@ -347,7 +347,7 @@ class ParagraphDraft {
     return new ParagraphDraft(second).accepts(line) && gapAfterFirst - gapAfterSecond > 0.2 * second.fontSize;
   }
 
-  /** Абзац из слов, а не формула или подпись из чисел и символов. */
+  /** A paragraph of words, not a formula or a label of numbers and symbols. */
   get isProse() {
     const words = this.#lines
       .flatMap((line) => line.words)
@@ -364,7 +364,7 @@ class ParagraphDraft {
     const top = Math.min(...this.#lines.map((line) => line.top));
     const bottom = Math.max(...this.#lines.map((line) => line.bottom));
     const lineHeight = this.#lines.length > 1 ? this.#lineStep : first.fontSize * SINGLE_LINE_HEIGHT;
-    // Межстрочный интервал делится поровну над и под строкой, как в CSS line-height.
+    // Line spacing is split equally above and below the line, as with CSS line-height.
     const halfLeading = Math.max(0, (lineHeight - (first.bottom - first.top)) / 2);
     const overhang = GLYPH_OVERHANG * first.fontSize;
     return new Paragraph({

@@ -1,4 +1,4 @@
-/** Диалог пароля зашифрованного PDF. */
+/** Password dialog for an encrypted PDF. */
 export class PasswordDialog {
   #controls;
 
@@ -6,7 +6,7 @@ export class PasswordDialog {
     this.#controls = controls;
   }
 
-  /** Пароль или null, если пользователь отказался его вводить. */
+  /** The password, or null if the user declined to enter it. */
   ask(message) {
     const { dialog, prompt, input } = this.#controls;
     prompt.textContent = message;

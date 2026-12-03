@@ -1,7 +1,7 @@
 import { OutlineTree } from "./outline.js";
 import { ThumbnailList } from "./thumbnails.js";
 
-/** Боковая панель с миниатюрами и оглавлением. */
+/** Sidebar with page thumbnails and the outline. */
 export class Sidebar {
   #controls;
   #thumbnails;

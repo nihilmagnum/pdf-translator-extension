@@ -1,6 +1,6 @@
 const DARK_PAGES_KEY = "darkPages";
 
-/** Тёмное оформление страниц: по умолчанию как в системе, кнопка переключает его вручную. */
+/** Dark pages: follow the system by default, and the button switches them by hand. */
 export class PageTheme {
   #root;
   #button;

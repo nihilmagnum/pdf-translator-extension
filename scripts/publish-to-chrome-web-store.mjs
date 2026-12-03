@@ -5,7 +5,7 @@ const API_URL = "https://chromewebstore.googleapis.com";
 const UPLOAD_CHECK_INTERVAL_MS = 5_000;
 const UPLOAD_CHECKS = 60;
 
-/** Расширение в Chrome Web Store, которое обновляется через API v2. */
+/** An extension in the Chrome Web Store, updated through API v2. */
 class ChromeWebStoreItem {
   #name;
   #accessToken;
@@ -15,7 +15,7 @@ class ChromeWebStoreItem {
     this.#accessToken = accessToken;
   }
 
-  /** Загружает новую версию; магазин может обрабатывать пакет после ответа, поэтому статус опрашивается. */
+  /** Uploads a new version; the store may still process the package after responding, so its status is polled. */
   async upload(packageData) {
     let { uploadState } = await this.#request("POST", `${API_URL}/upload/v2/${this.#name}:upload`, {
       body: packageData,
@@ -30,7 +30,7 @@ class ChromeWebStoreItem {
     }
   }
 
-  /** Отправляет загруженную версию на проверку; после неё магазин опубликует её сам. */
+  /** Submits the uploaded version for review; once it passes, the store publishes it. */
   async publish() {
     const { state } = await this.#request("POST", `${API_URL}/v2/${this.#name}:publish`);
     return state;

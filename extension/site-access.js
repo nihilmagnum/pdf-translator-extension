@@ -1,4 +1,4 @@
-/** Доступ расширения к сайту, с которого открыт PDF: без него просмотрщик не может скачать файл. */
+/** The extension's access to the site the PDF comes from: without it the viewer can't download the file. */
 export class SiteAccess {
   #origins;
 
@@ -11,18 +11,18 @@ export class SiteAccess {
     return chrome.permissions.contains({ origins: this.#origins });
   }
 
-  /** Chrome показывает запрос разрешения только в ответ на действие пользователя. */
+  /** Chrome shows the permission prompt only in response to a user action. */
   request() {
     return chrome.permissions.request({ origins: this.#origins });
   }
 
-  /** Шаблон без порта охватывает все порты хоста. */
+  /** A pattern without a port covers all ports of the host. */
   static #originPattern(url) {
     return url.protocol === "file:" ? "file:///*" : `${url.protocol}//${url.hostname}/*`;
   }
 }
 
-/** Просьба разрешить доступ к сайту, с кнопкой, в ответ на которую Chrome спросит разрешение. */
+/** A request to allow access to the site, with a button that makes Chrome ask for the permission. */
 export class SiteAccessPrompt {
   #controls;
 
@@ -30,7 +30,7 @@ export class SiteAccessPrompt {
     this.#controls = controls;
   }
 
-  /** Ждёт, пока доступ не будет разрешён. */
+  /** Waits until access is granted. */
   async obtain(siteAccess) {
     if (await siteAccess.isGranted()) {
       return;

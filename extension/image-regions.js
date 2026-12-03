@@ -1,6 +1,6 @@
-/** Копии картинок страницы поверх затемнённого холста: в тёмной теме картинки остаются в исходных цветах. */
+/** Copies of the page's images over the darkened canvas, so dark pages keep images in their original colors. */
 export class ImageRegions {
-  /** pageView.imageCoordinates появляется после отрисовки, если включён imagesRightClickMinSize. */
+  /** pageView.imageCoordinates appears after rendering if imagesRightClickMinSize is set. */
   static attachTo(pageView) {
     const { canvas, imageCoordinates: coordinates } = pageView;
     if (!canvas || !coordinates?.length || pageView.div.querySelector(":scope > .imageRegions")) {
@@ -14,7 +14,7 @@ export class ImageRegions {
     pageView.div.append(layer);
   }
 
-  /** Картинка задана тремя углами параллелограмма в долях холста страницы. */
+  /** An image is given by three corners of a parallelogram, as fractions of the page canvas. */
   static #copy(pageCanvas, [x0, y0, x1, y1, x2, y2]) {
     const xs = [x0, x1, x2, x1 + x2 - x0];
     const ys = [y0, y1, y2, y1 + y2 - y0];

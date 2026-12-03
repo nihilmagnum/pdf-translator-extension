@@ -1,4 +1,4 @@
-/** Оглавление документа из закладок PDF. */
+/** Document outline from the PDF bookmarks. */
 export class OutlineTree {
   #container;
   #linkService;
@@ -8,7 +8,7 @@ export class OutlineTree {
     this.#linkService = linkService;
   }
 
-  /** false, если закладок в документе нет. */
+  /** false if the document has no bookmarks. */
   async setDocument(pdfDocument) {
     const outline = await pdfDocument.getOutline();
     if (!outline?.length) {

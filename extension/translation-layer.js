@@ -1,11 +1,11 @@
 const MIN_FONT_FIT = 0.4;
 const FONT_FIT_STEPS = 6;
 
-/** Слой поверх страницы просмотрщика, в котором абзацы заменены переводом. */
+/** Layer over a viewer page in which paragraphs are replaced with their translation. */
 export class TranslationLayer {
   #element;
   #fittedWidth = 0;
-  // При другом масштабе строки переносятся иначе, поэтому шрифт подбирается заново под каждую ширину страницы.
+  // Lines wrap differently at another scale, so the font size is fitted again for each page width.
   #resizeObserver = new ResizeObserver(() => this.#fitFonts());
 
   constructor(translatedPage) {
@@ -41,7 +41,7 @@ export class TranslationLayer {
     }
   }
 
-  /** Координаты и шрифт заданы в долях страницы, поэтому слой масштабируется вместе с ней. */
+  /** Coordinates and font size are fractions of the page, so the layer scales with it. */
   static #renderParagraph(pageText, { paragraph, translation }) {
     const element = document.createElement("div");
     element.className = "translatedParagraph";
@@ -60,7 +60,7 @@ export class TranslationLayer {
     return element;
   }
 
-  /** Перевод обычно длиннее оригинала: уменьшает шрифт, пока текст не уместится в место исходного абзаца. */
+  /** A translation is usually longer: shrinks the font until the text fits the original paragraph's area. */
   static #fitFont(element) {
     element.style.removeProperty("--fit");
     if (!TranslationLayer.#overflows(element)) {

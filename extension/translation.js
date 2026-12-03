@@ -57,7 +57,7 @@ export class TranslatedPage {
   }
 }
 
-/** Перевод документа на одну пару языков. */
+/** Translation of a document for one language pair. */
 export class DocumentTranslation {
   #documentText;
   #pair;
@@ -87,7 +87,7 @@ export class DocumentTranslation {
     return this.#pages.get(pageNumber);
   }
 
-  /** Страница, которую читают: абзацы её и ближайших к ней страниц переводятся первыми. */
+  /** The page being read: paragraphs of it and of the pages nearest to it are translated first. */
   focusOn(pageNumber) {
     this.#focusPageNumber = pageNumber;
   }
@@ -147,7 +147,7 @@ export class DocumentTranslation {
   }
 }
 
-/** Страница в очереди перевода. */
+/** A page in the translation queue. */
 class QueuedPage {
   #paragraphs;
   #translatedParagraphs = [];
@@ -186,7 +186,7 @@ class QueuedPage {
 }
 
 export class LanguageDetection {
-  /** Код языка текста или null, если язык неясен либо определить его нельзя. */
+  /** Language code of the text, or null if the language is unclear or can't be detected. */
   static async detect(text, { signal }) {
     if (!("LanguageDetector" in self) || await LanguageDetector.availability() === "unavailable") {
       return null;
@@ -195,7 +195,7 @@ export class LanguageDetection {
     try {
       detector = await LanguageDetector.create({ signal });
     } catch (error) {
-      // Модель определения ещё не скачана, а качать её без действия пользователя Chrome может не разрешить.
+      // The detection model isn't downloaded yet, and Chrome may not allow the download without a user action.
       if (error.name === "NotAllowedError") {
         return null;
       }

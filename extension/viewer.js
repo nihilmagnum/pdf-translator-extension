@@ -32,7 +32,7 @@ class PdfTranslatorViewer {
     container: this.#controls.container,
     eventBus: this.#eventBus,
     linkService: this.#linkService,
-    // Включает учёт положения картинок на странице, по нему тёмная тема оставляет картинки в исходных цветах.
+    // Tracks where images are on the page, which lets dark pages keep images in their original colors.
     imagesRightClickMinSize: 0,
   });
   #toolbar = new ViewerToolbar(this.#controls.toolbar, { pdfViewer: this.#pdfViewer, eventBus: this.#eventBus });
@@ -188,9 +188,9 @@ class PdfTranslatorViewer {
     }
   }
 
-  /** Перевод на выбранные языки или null, если переводить нельзя: причина тогда уже показана. */
+  /** Translation for the selected languages, or null if there can be none: the reason is already shown then. */
   async #prepareTranslation(signal) {
-    // Chrome скачивает модели только в ответ на действие пользователя, а оно длится несколько секунд.
+    // Chrome downloads models only in response to a user action, which lasts a few seconds.
     const userActivated = navigator.userActivation.isActive;
     if (!this.#sourceLanguage.value) {
       this.#setStatus(chrome.i18n.getMessage("detectingLanguage"));
@@ -227,7 +227,7 @@ class PdfTranslatorViewer {
         },
       });
     } catch (error) {
-      // При первом использовании Chrome докачивает библиотеку переводчика в фоне и до этого не создаёт его.
+      // On first use Chrome downloads the translator library in the background and can't create a translator before.
       if (error.name === "NotSupportedError") {
         this.#declineTranslation(chrome.i18n.getMessage("translatorStillDownloading"));
         return null;

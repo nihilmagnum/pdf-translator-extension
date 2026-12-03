@@ -1,4 +1,4 @@
-/** Кэш асинхронных загрузок по ключу, который забывает неудачные, чтобы следующий запрос их повторил. */
+/** Cache of async loads by key that forgets failed ones, so the next request retries them. */
 export class PromiseCache {
   #load;
   #promises = new Map();

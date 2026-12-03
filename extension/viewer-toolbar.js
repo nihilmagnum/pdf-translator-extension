@@ -6,7 +6,7 @@ const FIT_PAGE = "page-fit";
 const FIT_WIDTH = "page-width";
 const FITTING_SCALES = new Set(["auto", FIT_PAGE, FIT_WIDTH]);
 
-/** Панель просмотрщика: номер страницы, масштаб и скачивание. */
+/** Viewer toolbar: page number, zoom and download. */
 export class ViewerToolbar {
   #controls;
   #pdfViewer;
@@ -26,7 +26,7 @@ export class ViewerToolbar {
       controls.pageNumber.value = String(pageNumber);
     });
     eventBus.on("scalechanging", ({ scale, presetValue }) => this.#renderScale(scale, presetValue));
-    // Подогнанный масштаб пересчитывается и при изменении окна, и при открытии боковой панели.
+    // A fitted zoom is recalculated both when the window resizes and when the sidebar opens.
     new ResizeObserver(() => this.#refit()).observe(controls.viewerContainer);
 
     controls.pageNumber.addEventListener("change", () => this.#goToTypedPage());

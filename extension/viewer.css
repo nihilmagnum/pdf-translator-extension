@@ -17,7 +17,7 @@
   --translation-fg: #000;
 }
 
-/* Инверсия с поворотом оттенка сохраняет цвета, contrast(0.8) смягчает чёрный и белый до #1a1a1a и #e6e6e6. */
+/* Inverting with a hue rotation keeps the colors, and contrast(0.8) softens black and white to #1a1a1a and #e6e6e6. */
 .darkPages {
   --page-filter: invert(1) hue-rotate(180deg) contrast(0.8);
   --translation-bg: #1a1a1a;
@@ -380,7 +380,7 @@ fieldset:disabled :disabled {
   background: var(--field-bg);
 }
 
-/* Enter в поле нажимает первую кнопку формы, поэтому «Открыть» стоит первой, а показывается справа. */
+/* Enter in the field presses the form's first button, so "Open" comes first in the markup and is shown on the right. */
 .dialogButtons {
   display: flex;
   flex-direction: row-reverse;
@@ -411,7 +411,7 @@ fieldset:disabled :disabled {
   visibility: visible;
 }
 
-/* Слой лежит поверх ссылок и текста страницы, поэтому нажатия ловят только абзацы перевода. */
+/* The layer lies over the page's links and text, so only the translated paragraphs catch clicks. */
 .translationLayer {
   position: absolute;
   inset: 0;

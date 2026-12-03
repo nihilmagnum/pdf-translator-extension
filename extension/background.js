@@ -31,7 +31,7 @@ async function openTranslation(tab, clickedFrameId) {
   await chrome.tabs.update(tab.id, { url: viewerUrl.href });
 }
 
-/** Адрес PDF во фрейме, где открыли меню, во вкладке целиком или единственного PDF на странице. */
+/** URL of the PDF in the frame where the menu was opened, in the whole tab, or of the only PDF on the page. */
 async function findPdf(tabId, clickedFrameId) {
   let frames;
   try {
@@ -40,11 +40,11 @@ async function findPdf(tabId, clickedFrameId) {
       func: () => (document.contentType === "application/pdf" ? location.href : null),
     });
   } catch {
-    // Chrome не пускает расширения на служебные страницы, а без доступа к файлам и на file://.
+    // Chrome keeps extensions off its internal pages, and off file:// without file access.
     return null;
   }
   const pdfFrames = frames.filter(({ result }) => result);
-  // Меню поверх PDF во фрейме может прийти от внутреннего фрейма встроенного просмотрщика, куда расширение не пускают.
+  // A menu over an embedded PDF may come from the built-in viewer's inner frame, which extensions can't access.
   const pdfFrame = pdfFrames.find(({ frameId }) => frameId === clickedFrameId)
     ?? pdfFrames.find(({ frameId }) => frameId === 0)
     ?? (pdfFrames.length === 1 ? pdfFrames[0] : null);

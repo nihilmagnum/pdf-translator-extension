@@ -37,8 +37,8 @@ jobs:
           path: pdf-translator.zip
           if-no-files-found: error
 
-  # Любой шаг этой джобы может получить токен магазина, поэтому в ней нет npm и setup-node:
-  # скрипту публикации хватает Node из образа раннера.
+  # Any step of this job can get a store token, so it runs neither npm nor setup-node:
+  # the publishing script only needs the Node that comes with the runner image.
   publish:
     needs: build
     runs-on: ubuntu-latest
