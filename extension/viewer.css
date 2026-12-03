@@ -163,13 +163,64 @@ fieldset:disabled :disabled {
   gap: 8px;
 }
 
+.translationControls select,
+.translationControls ::picker(select) {
+  appearance: base-select;
+}
+
 .translationControls select {
-  max-width: 140px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 160px;
   height: 28px;
-  padding: 0 4px;
+  padding: 0 4px 0 10px;
   border: 0;
   border-radius: 4px;
   background: var(--field-bg);
+  cursor: pointer;
+}
+
+.translationControls select:hover:enabled {
+  background: color-mix(in srgb, var(--field-bg), #fff 8%);
+}
+
+.translationControls select::picker-icon {
+  content: "";
+  width: 18px;
+  height: 18px;
+  background: var(--muted-fg);
+  mask: url("icons/expand-more.svg") center / contain no-repeat;
+  transition: rotate 0.15s;
+}
+
+.translationControls select:open::picker-icon {
+  rotate: 180deg;
+}
+
+.translationControls ::picker(select) {
+  max-height: calc(100vh - var(--toolbar-height) - 16px);
+  margin-top: 4px;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 8px;
+  background: var(--toolbar-bg);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 50%);
+}
+
+.translationControls option {
+  padding: 6px 16px 6px 8px;
+  cursor: pointer;
+}
+
+.translationControls option:hover,
+.translationControls option:focus-visible {
+  outline: 0;
+  background: var(--hover-bg);
+}
+
+.translationControls option:checked {
+  color: var(--accent);
 }
 
 .arrow {
