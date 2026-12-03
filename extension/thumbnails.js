@@ -38,7 +38,10 @@ export class ThumbnailList {
   }
 
   #renderVisible(entries) {
-    for (const entry of entries.filter((each) => each.isIntersecting)) {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) {
+        continue;
+      }
       this.#observer.unobserve(entry.target);
       const thumbnail = this.#byElement.get(entry.target);
       // Thumbnails render one at a time so that they don't take the PDF.js worker away from the viewer's pages.

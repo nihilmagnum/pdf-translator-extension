@@ -1,6 +1,6 @@
 const DARK_PAGES_KEY = "darkPages";
 
-/** Dark pages: follow the system by default, and the button switches them by hand. */
+/** Light or dark colors of the document pages. */
 export class PageTheme {
   #root;
   #button;
@@ -14,18 +14,18 @@ export class PageTheme {
     this.#render();
   }
 
-  get isDark() {
+  get #isDark() {
     const chosen = localStorage.getItem(DARK_PAGES_KEY);
     return chosen === null ? this.#systemDark.matches : chosen === "true";
   }
 
   #toggle() {
-    localStorage.setItem(DARK_PAGES_KEY, String(!this.isDark));
+    localStorage.setItem(DARK_PAGES_KEY, String(!this.#isDark));
     this.#render();
   }
 
   #render() {
-    const isDark = this.isDark;
+    const isDark = this.#isDark;
     this.#root.classList.toggle("darkPages", isDark);
     this.#button.setAttribute("aria-pressed", String(isDark));
     this.#button.title = chrome.i18n.getMessage(isDark ? "lightPages" : "darkPages");

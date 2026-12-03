@@ -66,10 +66,6 @@ export class DocumentTranslation {
     this.#translator = translator;
   }
 
-  get pair() {
-    return this.#pair;
-  }
-
   page(pageNumber) {
     return this.#pages.get(pageNumber);
   }

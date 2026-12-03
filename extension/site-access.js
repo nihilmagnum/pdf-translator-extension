@@ -1,4 +1,4 @@
-/** The extension's access to the site the PDF comes from: without it the viewer can't download the file. */
+/** The extension's access to the site the PDF comes from. */
 export class SiteAccess {
   #origins;
 

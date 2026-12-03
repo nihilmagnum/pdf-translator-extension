@@ -62,23 +62,24 @@ class PdfTranslatorViewer {
     this.#eventBus.on("pagerendered", ({ source, pageNumber, isDetailView }) => {
       if (!isDetailView) {
         ImageRegions.attachTo(source);
-        this.#handle(this.#showPageTranslation(pageNumber));
+        this.#reportFailures(this.#showPageTranslation(pageNumber));
       }
     });
     this.#eventBus.on("pagechanging", ({ pageNumber }) => this.#translation?.focusOn(pageNumber));
 
     this.#controls.showOriginal.addEventListener("click", () => this.#showOriginal());
-    this.#controls.showTranslation.addEventListener("click", () => this.#handle(this.#showTranslation()));
-    this.#sourceLanguage.onChange(() => this.#handle(this.#changeLanguages()));
+    this.#controls.showTranslation.addEventListener("click", () => this.#reportFailures(this.#showTranslation()));
+    this.#sourceLanguage.onChange(() => this.#reportFailures(this.#changeLanguages()));
     this.#targetLanguage.onChange((code) => {
       localStorage.setItem(TARGET_LANGUAGE_KEY, code);
-      this.#handle(this.#changeLanguages());
+      this.#reportFailures(this.#changeLanguages());
     });
   }
 
   async open(file) {
     try {
       const url = new URL(file);
+      // The viewer downloads the PDF again, which needs access to the site it comes from.
       await this.#siteAccessPrompt.obtain(new SiteAccess(url));
       this.#setStatus(chrome.i18n.getMessage("loadingPdf"));
       await this.#load(url.href);
@@ -92,7 +93,7 @@ class PdfTranslatorViewer {
       return;
     }
     this.#setStatus("");
-    this.#handle(this.#translateDocument());
+    this.#reportFailures(this.#translateDocument());
   }
 
   async #load(url) {
@@ -184,7 +185,7 @@ class PdfTranslatorViewer {
     this.#renderProgress();
     for (let index = 0; index < this.#pdfViewer.pagesCount; index++) {
       if (this.#pdfViewer.getPageView(index).renderingState === RenderingStates.FINISHED) {
-        this.#handle(this.#showPageTranslation(index + 1));
+        this.#reportFailures(this.#showPageTranslation(index + 1));
       }
     }
   }
@@ -306,7 +307,7 @@ class PdfTranslatorViewer {
     this.#controls.status.textContent = message;
   }
 
-  #handle(promise) {
+  #reportFailures(promise) {
     promise.catch((error) => {
       if (error.name === "AbortError") {
         return;
@@ -322,8 +323,9 @@ class PdfTranslatorViewer {
 
   static #findControls() {
     const byId = (id) => document.getElementById(id);
+    const container = byId("viewer-container");
     return {
-      container: byId("viewer-container"),
+      container,
       title: byId("title"),
       status: byId("status"),
       translationControls: byId("translation-controls"),
@@ -343,7 +345,7 @@ class PdfTranslatorViewer {
         allow: byId("site-access-allow"),
       },
       toolbar: {
-        viewerContainer: byId("viewer-container"),
+        viewerContainer: container,
         navigation: byId("navigation"),
         pageNumber: byId("page-number"),
         pageCount: byId("page-count"),

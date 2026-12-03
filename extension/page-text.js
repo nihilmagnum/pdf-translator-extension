@@ -6,9 +6,9 @@ const SINGLE_LINE_HEIGHT = 1.2;
 // Gaps between runs, in em. pdf.js itself puts a space into gaps up to 0.6 em and splits text into runs at wider ones.
 const MIN_WORD_GAP = 0.15;
 const MAX_WORD_GAP = 0.6;
-const MAX_ROW_GAP = 1.5;
+const MAX_LINE_GAP = 1.5;
 // Lines above and below that show whether a gap continues: at most three font sizes away vertically.
-const MAX_NEIGHBOUR_DISTANCE = 3;
+const MAX_NEIGHBOR_DISTANCE = 3;
 // How far left of the previous lines, in font sizes, a paragraph line may start, as after an indent.
 const MAX_INDENT = 3;
 // Glyphs stick out beyond the advance widths a line is measured by.
@@ -158,7 +158,7 @@ class TextLine {
 
   constructor(runs) {
     this.#runs = runs;
-    this.#mainRun = runs.reduce((longest, run) => (run.text.length > longest.text.length ? run : longest));
+    this.#mainRun = TextLine.#mainRunOf(runs);
     this.text = runs.slice(1).reduce(
       (text, run, index) => text + (TextLine.#separated(runs[index], run) ? " " : "") + run.text,
       runs[0].text,
@@ -167,8 +167,8 @@ class TextLine {
 
   /** runs must be in the order they are drawn on the page. */
   static group(runs) {
-    const rows = TextLine.#rows(runs).map((each) => new TextLine(each));
-    return rows.flatMap((row) => row.#splitAtGutters(rows));
+    const lines = TextLine.#joinIntoLines(runs);
+    return lines.flatMap((line) => line.#splitAtGutters(lines));
   }
 
   get fontSize() {
@@ -204,40 +204,38 @@ class TextLine {
     return this.#runs.flatMap((run) => [...run.text.matchAll(WORD)].map(([word]) => word));
   }
 
-  /**
-   * A gap wider than a space occurs both between columns or table cells and after a period in a line stretched
-   * by justification. A gap between columns is the one that continues in the lines above and below.
-   */
-  #splitAtGutters(rows) {
+  #splitAtGutters(lines) {
     const parts = [[this.#runs[0]]];
     for (const run of this.#runs.slice(1)) {
       const previous = parts.at(-1).at(-1);
-      if (TextLine.#gapInEm(previous, run) > MAX_WORD_GAP && this.#isGutter((previous.right + run.left) / 2, rows)) {
+      // A gap wider than a space occurs both between columns or table cells and after a period in a line stretched
+      // by justification. A gap between columns is the one that continues in the lines above and below.
+      if (TextLine.#gapInEm(previous, run) > MAX_WORD_GAP && this.#isGutter((previous.right + run.left) / 2, lines)) {
         parts.push([run]);
       } else {
         parts.at(-1).push(run);
       }
     }
-    return parts.length === 1 ? [this] : parts.map((each) => new TextLine(each));
+    return parts.length === 1 ? [this] : parts.map((partRuns) => new TextLine(partRuns));
   }
 
-  #isGutter(x, rows) {
-    const nearby = rows.filter((row) => {
-      const distance = Math.abs(row.baseline - this.baseline);
-      return distance > 0.5 * this.fontSize && distance < MAX_NEIGHBOUR_DISTANCE * this.fontSize;
+  #isGutter(x, lines) {
+    const nearby = lines.filter((line) => {
+      const distance = Math.abs(line.baseline - this.baseline);
+      return distance > 0.5 * this.fontSize && distance < MAX_NEIGHBOR_DISTANCE * this.fontSize;
     });
-    // A neighboring line of table cells is itself split into several rows at the same height.
-    const neighbours = nearby
-      .map((row) => nearby
-        .filter((other) => Math.abs(other.baseline - row.baseline) < 0.5 * this.fontSize)
+    // A neighboring row of table cells is itself split into several lines at the same height.
+    const neighborRows = nearby
+      .map((line) => nearby
+        .filter((other) => Math.abs(other.baseline - line.baseline) < 0.5 * this.fontSize)
         .flatMap((other) => other.#runs))
       .filter((runs) => Math.min(...runs.map((run) => run.left)) < x && x < Math.max(...runs.map((run) => run.right)));
-    return neighbours.length > 0 && neighbours.every((runs) => TextLine.#hasWideGapAt(runs, x));
+    return neighborRows.length > 0 && neighborRows.every((runs) => TextLine.#hasWideGapAt(runs, x));
   }
 
   /** Narrow gaps between the symbols of a formula don't count: columns are separated by an equally wide gap. */
-  static #hasWideGapAt(lineRuns, x) {
-    const runs = lineRuns.toSorted((left, right) => left.left - right.left);
+  static #hasWideGapAt(rowRuns, x) {
+    const runs = rowRuns.toSorted((left, right) => left.left - right.left);
     let reached = runs[0];
     for (const run of runs.slice(1)) {
       if (reached.right < x && x < run.left) {
@@ -250,35 +248,41 @@ class TextLine {
     return false;
   }
 
-  /**
-   * The end of a line is found from geometry: pdf.js also sets hasEOL after sub- and superscripts inside a line.
-   * If a script or a radical sign still ends up in a row of its own, the text after it returns to the row before it.
-   */
-  static #rows(runs) {
-    const rows = [];
-    for (const run of runs.filter((each) => !each.isBlank)) {
-      const row = rows.slice(-2).find((each) => TextLine.#continuesRow(each, run));
-      if (row) {
-        row.push(run);
+  static #joinIntoLines(runs) {
+    const runsByLine = [];
+    for (const run of runs) {
+      if (run.isBlank) {
+        continue;
+      }
+      // The end of a line is found from geometry: pdf.js also sets hasEOL after sub- and superscripts inside
+      // a line. If a script or a radical sign still ends up in a line of its own, the text after it returns
+      // to the line before it.
+      const lineRuns = runsByLine.slice(-2).find((recentLineRuns) => TextLine.#continuesLine(recentLineRuns, run));
+      if (lineRuns) {
+        lineRuns.push(run);
       } else {
-        rows.push([run]);
+        runsByLine.push([run]);
       }
     }
-    return rows;
+    return runsByLine.map((lineRuns) => new TextLine(lineRuns));
   }
 
-  /**
-   * A run is matched by height against the main text of the row, not against its neighbor, which may be a script
-   * or a bar over a letter. A run may start before the main text ends, as a subscript sitting under a superscript.
-   */
-  static #continuesRow(row, run) {
-    const main = row.reduce((longest, each) => (each.text.length > longest.text.length ? each : longest));
-    const base = row.findLast((each) => Math.abs(each.baseline - main.baseline) < 0.1 * main.fontSize);
-    const last = row.at(-1);
+  static #continuesLine(lineRuns, run) {
+    const main = TextLine.#mainRunOf(lineRuns);
+    const base = lineRuns.findLast((lineRun) => Math.abs(lineRun.baseline - main.baseline) < 0.1 * main.fontSize);
+    const last = lineRuns.at(-1);
+    // A run is matched by height against the main text of the line, not against its neighbor, which may be
+    // a script or a bar over a letter.
     const verticalOverlap = Math.min(main.bottom, run.bottom) - Math.max(main.top, run.top);
+    // A run may start before the main text ends, as a subscript sitting under a superscript.
     return verticalOverlap > 0.5 * Math.min(main.height, run.height)
       && run.left > Math.min(last.left, base.right) - 0.5 * Math.max(last.fontSize, run.fontSize)
-      && TextLine.#gapInEm(last, run) < MAX_ROW_GAP;
+      && TextLine.#gapInEm(last, run) < MAX_LINE_GAP;
+  }
+
+  /** The run with the most text, which sets the line's baseline and font. */
+  static #mainRunOf(runs) {
+    return runs.reduce((longest, run) => (run.text.length > longest.text.length ? run : longest));
   }
 
   static #separated(previous, run) {
@@ -326,8 +330,8 @@ class ParagraphDraft {
     if (this.#lines.length > 1 && Math.abs(step - this.#lineStep) > 0.2 * fontSize) {
       return false;
     }
-    const left = Math.min(...this.#lines.map((each) => each.left));
-    const right = Math.max(...this.#lines.map((each) => each.right));
+    const left = this.#left;
+    const right = this.#right;
     // This keeps an equation number at the right margin from merging with the next line of text.
     return line.left > left - MAX_INDENT * fontSize && Math.min(line.right, right) - Math.max(line.left, left) > 0;
   }
@@ -359,10 +363,6 @@ class ParagraphDraft {
 
   toParagraph() {
     const [first] = this.#lines;
-    const left = Math.min(...this.#lines.map((line) => line.left));
-    const right = Math.max(...this.#lines.map((line) => line.right));
-    const top = Math.min(...this.#lines.map((line) => line.top));
-    const bottom = Math.max(...this.#lines.map((line) => line.bottom));
     const lineHeight = this.#lines.length > 1 ? this.#lineStep : first.fontSize * SINGLE_LINE_HEIGHT;
     // Line spacing is split equally above and below the line, as with CSS line-height.
     const halfLeading = Math.max(0, (lineHeight - (first.bottom - first.top)) / 2);
@@ -370,16 +370,32 @@ class ParagraphDraft {
     return new Paragraph({
       text: this.#text,
       box: new PageBox({
-        left: left - overhang,
-        top: top - halfLeading,
-        width: right - left + 2 * overhang,
-        height: bottom - top + 2 * halfLeading,
+        left: this.#left - overhang,
+        top: this.#top - halfLeading,
+        width: this.#right - this.#left + 2 * overhang,
+        height: this.#bottom - this.#top + 2 * halfLeading,
       }),
       lineCount: this.#lines.length,
       fontSize: first.fontSize,
       lineHeight,
       fontFamily: first.fontFamily,
     });
+  }
+
+  get #left() {
+    return Math.min(...this.#lines.map((line) => line.left));
+  }
+
+  get #right() {
+    return Math.max(...this.#lines.map((line) => line.right));
+  }
+
+  get #top() {
+    return Math.min(...this.#lines.map((line) => line.top));
+  }
+
+  get #bottom() {
+    return Math.max(...this.#lines.map((line) => line.bottom));
   }
 
   get #lineStep() {

@@ -69,7 +69,7 @@ test("keeps columns drawn line by line from joining across the gap between them"
   const rightColumn = [
     "Table cells stay separate when",
     "the gutter between columns runs",
-    "through the neighbouring lines",
+    "through the neighboring lines",
   ];
   const columnWidth = 160;
   const items = leftColumn.flatMap((left, row) => [
