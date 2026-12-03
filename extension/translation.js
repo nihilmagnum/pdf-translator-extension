@@ -16,28 +16,6 @@ export class LanguagePair {
   get isSameLanguage() {
     return this.source === this.target;
   }
-
-  async availability() {
-    const status = await Translator.availability(this.#translatorOptions);
-    if (status === "unavailable") {
-      return TranslatorAvailability.UNSUPPORTED;
-    }
-    return status === "available" ? TranslatorAvailability.READY : TranslatorAvailability.DOWNLOAD;
-  }
-
-  createTranslator({ signal, onDownloadProgress }) {
-    return Translator.create({
-      ...this.#translatorOptions,
-      signal,
-      monitor(monitor) {
-        monitor.addEventListener("downloadprogress", (event) => onDownloadProgress(event.loaded), { signal });
-      },
-    });
-  }
-
-  get #translatorOptions() {
-    return { sourceLanguage: this.source, targetLanguage: this.target };
-  }
 }
 
 export class TranslatedParagraph {
@@ -72,11 +50,6 @@ export class DocumentTranslation {
     this.#documentText = documentText;
     this.#pair = pair;
     this.#translator = translator;
-  }
-
-  static async start(documentText, pair, { signal, onDownloadProgress }) {
-    const translator = await pair.createTranslator({ signal, onDownloadProgress });
-    return new DocumentTranslation({ documentText, pair, translator });
   }
 
   get pair() {
@@ -182,30 +155,5 @@ class QueuedPage {
 
   fail(error) {
     this.#completion.reject(error);
-  }
-}
-
-export class LanguageDetection {
-  /** Language code of the text, or null if the language is unclear or can't be detected. */
-  static async detect(text, { signal }) {
-    if (!("LanguageDetector" in self) || await LanguageDetector.availability() === "unavailable") {
-      return null;
-    }
-    let detector;
-    try {
-      detector = await LanguageDetector.create({ signal });
-    } catch (error) {
-      // The detection model isn't downloaded yet, and Chrome may not allow the download without a user action.
-      if (error.name === "NotAllowedError") {
-        return null;
-      }
-      throw error;
-    }
-    try {
-      const [best] = await detector.detect(text, { signal });
-      return best && best.detectedLanguage !== "und" ? best.detectedLanguage : null;
-    } finally {
-      detector.destroy();
-    }
   }
 }

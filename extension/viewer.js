@@ -1,5 +1,6 @@
 import { getDocument, getPdfFilenameFromUrl, GlobalWorkerOptions, PasswordResponses } from "./vendor/pdfjs/pdf.min.mjs";
 import { EventBus, PDFLinkService, PDFViewer, RenderingStates } from "./vendor/pdfjs/pdf_viewer.mjs";
+import { BuiltInLanguageDetector, BuiltInTranslator, TranslatorLibraryDownloadingError } from "./built-in-ai.js";
 import { ImageRegions } from "./image-regions.js";
 import { LanguageSelect, translatableLanguage } from "./language-select.js";
 import { localizeDocument } from "./localization.js";
@@ -9,7 +10,7 @@ import { PasswordDialog } from "./password-dialog.js";
 import { Sidebar } from "./sidebar.js";
 import { SiteAccess, SiteAccessPrompt } from "./site-access.js";
 import { TranslationLayer } from "./translation-layer.js";
-import { DocumentTranslation, LanguageDetection, LanguagePair, TranslatorAvailability } from "./translation.js";
+import { DocumentTranslation, LanguagePair, TranslatorAvailability } from "./translation.js";
 import { ViewerToolbar } from "./viewer-toolbar.js";
 
 const PDFJS_URL = new URL("vendor/pdfjs/", import.meta.url);
@@ -194,7 +195,8 @@ class PdfTranslatorViewer {
     const userActivated = navigator.userActivation.isActive;
     if (!this.#sourceLanguage.value) {
       this.#setStatus(chrome.i18n.getMessage("detectingLanguage"));
-      const detectedLanguage = await LanguageDetection.detect(await this.#documentText.languageSample(), { signal });
+      const sample = await this.#documentText.languageSample();
+      const detectedLanguage = await BuiltInLanguageDetector.detect(sample, { signal });
       signal.throwIfAborted();
       this.#sourceLanguage.value = detectedLanguage;
     }
@@ -207,7 +209,7 @@ class PdfTranslatorViewer {
       this.#declineTranslation(chrome.i18n.getMessage("alreadyInTargetLanguage"));
       return null;
     }
-    const availability = await pair.availability();
+    const availability = await BuiltInTranslator.availability(pair);
     signal.throwIfAborted();
     if (availability === TranslatorAvailability.UNSUPPORTED) {
       this.#declineTranslation(chrome.i18n.getMessage("pairUnsupported"));
@@ -219,21 +221,22 @@ class PdfTranslatorViewer {
     }
 
     this.#setStatus(chrome.i18n.getMessage("preparingTranslator"));
+    let translator;
     try {
-      return await DocumentTranslation.start(this.#documentText, pair, {
+      translator = await BuiltInTranslator.create(pair, {
         signal,
         onDownloadProgress: (loaded) => {
           this.#setStatus(chrome.i18n.getMessage("downloadingModel", String(Math.round(loaded * 100))));
         },
       });
     } catch (error) {
-      // On first use Chrome downloads the translator library in the background and can't create a translator before.
-      if (error.name === "NotSupportedError") {
+      if (error instanceof TranslatorLibraryDownloadingError) {
         this.#declineTranslation(chrome.i18n.getMessage("translatorStillDownloading"));
         return null;
       }
       throw error;
     }
+    return new DocumentTranslation({ documentText: this.#documentText, pair, translator });
   }
 
   #stopTranslation() {
