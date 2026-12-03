@@ -1,18 +1,5 @@
-// Languages that Chrome's built-in translator has models for.
-const TRANSLATABLE_LANGUAGES = [
-  "ar", "bg", "bn", "cs", "da", "de", "el", "en", "es", "fi", "fr", "he", "hi", "hr", "hu", "id", "it", "ja",
-  "kn", "ko", "lt", "mr", "nl", "no", "pl", "pt", "ro", "ru", "sk", "sl", "sv", "ta", "te", "th", "tr", "uk",
-  "vi", "zh", "zh-Hant",
-];
-
 import { UI_LANGUAGE } from "./localization.js";
-
-/** Translation language for a browser locale, with the script where the translator has variants, like zh-Hant. */
-export function translatableLanguage(locale) {
-  const { language, script } = new Intl.Locale(locale).maximize();
-  const languageWithScript = `${language}-${script}`;
-  return TRANSLATABLE_LANGUAGES.includes(languageWithScript) ? languageWithScript : language;
-}
+import { TRANSLATABLE_LANGUAGES } from "./translation.js";
 
 /** Drop-down list of translation languages. */
 export class LanguageSelect {

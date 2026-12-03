@@ -2,7 +2,7 @@ import { getDocument, getPdfFilenameFromUrl, GlobalWorkerOptions, PasswordRespon
 import { EventBus, PDFLinkService, PDFViewer, RenderingStates } from "./vendor/pdfjs/pdf_viewer.mjs";
 import { BuiltInLanguageDetector, BuiltInTranslator, TranslatorLibraryDownloadingError } from "./built-in-ai.js";
 import { ImageRegions } from "./image-regions.js";
-import { LanguageSelect, translatableLanguage } from "./language-select.js";
+import { LanguageSelect } from "./language-select.js";
 import { localizeDocument } from "./localization.js";
 import { DocumentText } from "./page-text.js";
 import { PageTheme } from "./page-theme.js";
@@ -10,7 +10,7 @@ import { PasswordDialog } from "./password-dialog.js";
 import { Sidebar } from "./sidebar.js";
 import { SiteAccess, SiteAccessPrompt } from "./site-access.js";
 import { TranslationLayer } from "./translation-layer.js";
-import { DocumentTranslation, LanguagePair, TranslatorAvailability } from "./translation.js";
+import { DocumentTranslation, LanguagePair, translatableLanguage, TranslatorAvailability } from "./translation.js";
 import { ViewerToolbar } from "./viewer-toolbar.js";
 
 const PDFJS_URL = new URL("vendor/pdfjs/", import.meta.url);

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DocumentTranslation, LanguagePair } from "../extension/translation.js";
+import { DocumentTranslation, LanguagePair, translatableLanguage } from "../extension/translation.js";
 
 const PARAGRAPHS_PER_PAGE = 2;
 
@@ -45,4 +45,8 @@ test("translates a page again on the next request after it failed", async () => 
   const translatedPage = await translation.page(1);
 
   assert.deepEqual(translatedPage.paragraphs.map((paragraph) => paragraph.translation), ["P1.0", "P1.1"]);
+});
+
+test("picks Traditional Chinese for a browser in Taiwan", () => {
+  assert.equal(translatableLanguage("zh-TW"), "zh-Hant");
 });
