@@ -6,16 +6,11 @@ The PDF opens in the extension's own PDF.js-based viewer, the text is translated
 
 ## Installation
 
-```sh
-npm install
-```
+Install PDF Translator from the [Chrome Web Store][store]. It requires Chrome 138 or later.
+To translate local files (`file://`), turn on "Allow access to file URLs" in the extension's details
+in `chrome://extensions`.
 
-`npm install` downloads pdfjs-dist and copies the files the extension needs into `extension/vendor/pdfjs`.
-
-Then open `chrome://extensions`, turn on "Developer mode", click "Load unpacked" and select the `extension` folder.
-To translate local files (`file://`), turn on "Allow access to file URLs" on the extension's card.
-
-Requires Chrome 138 or later.
+[store]: https://chromewebstore.google.com/detail/pdf-translator/gneonlpgelclgjmkngdebdbpemloiffo
 
 ## Usage
 
@@ -40,6 +35,14 @@ The interface is available in English and Russian and follows the browser langua
 - A PDF embedded in a page from another site is found only if access to that site was granted before.
 
 ## Development
+
+```sh
+npm install
+```
+
+`npm install` downloads pdfjs-dist and copies the files the extension needs into `extension/vendor/pdfjs`.
+To run the extension from source, open `chrome://extensions`, turn on "Developer mode", click "Load unpacked"
+and select the `extension` folder.
 
 `npm test` runs the unit tests, `npm run build` packs the `extension` folder into `pdf-translator.zip`.
 
