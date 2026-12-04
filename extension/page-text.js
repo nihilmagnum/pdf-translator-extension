@@ -48,8 +48,12 @@ const COMPOUND_FRACTION_PART = /[\s+\-−=·×/]/u;
 const MIN_LINE_STEP = 0.8;
 const MAX_LINE_STEP = 2;
 const CLOSING_PUNCTUATION = /^[.,;:)\]]/u;
+const SOFT_HYPHEN = "\u00AD";
 const HYPHENATED_END = /\p{L}[-\u00AD]$/u;
-const LOWERCASE_START = /^\p{Ll}/u;
+const WORD_BEFORE_HYPHENATED_END = /(\p{L}[\p{L}-]*)[-\u00AD]$/u;
+const WORD_START = /^\p{L}[\p{L}-]*/u;
+const HYPHENATED_WORD = /\p{L}+(?:-\p{L}+)+/gu;
+const UPPERCASE_START = /^\p{Lu}/u;
 
 export class PageBox {
   constructor({ left, top, width, height }) {
@@ -619,24 +623,52 @@ class ParagraphDraft {
   get #text() {
     return this.#lines.slice(1).reduce((text, line) => {
       const next = line.text.trim();
-      return HYPHENATED_END.test(text) && LOWERCASE_START.test(next)
-        ? text.slice(0, -1) + next
-        : `${text} ${next}`;
+      if (HYPHENATED_END.test(text) && WORD_START.test(next)) {
+        return this.#keepsHyphen(text, next) ? text + next : text.slice(0, -1) + next;
+      }
+      // A URL breaks after a slash.
+      return text.endsWith("/") ? text + next : `${text} ${next}`;
     }, this.#lines[0].text.trim());
+  }
+
+  /**
+   * A hyphen at the end of a line looks the same whether it breaks a word or belongs to a compound. A word with
+   * another hyphen, like English-to-German, is a compound, since it breaks only at its hyphens. So is a word that
+   * goes on with a capital letter or that the page writes with a hyphen inside a line.
+   */
+  #keepsHyphen(text, next) {
+    if (text.endsWith(SOFT_HYPHEN)) {
+      return false;
+    }
+    const [, before] = text.match(WORD_BEFORE_HYPHENATED_END);
+    const [after] = next.match(WORD_START);
+    return before.includes("-")
+      || after.includes("-")
+      || UPPERCASE_START.test(after)
+      || this.#conventions.hyphenates(`${before}-${after}`);
   }
 }
 
-/** How a page is set, as its lines show: the usual step between lines. */
+/** How a page is set, as its lines show: the usual step between lines and the words written with a hyphen. */
 class PageConventions {
   #usualSteps;
+  #hyphenatedWords;
 
   constructor(lines) {
     this.#usualSteps = PageConventions.#usualStepsOf(lines);
+    this.#hyphenatedWords = new Set(lines
+      .flatMap((line) => line.text.match(HYPHENATED_WORD) ?? [])
+      .map((word) => word.toLowerCase()));
   }
 
   /** The usual step between lines of the font size, or null if the page has no such lines one under another. */
   usualStep(fontSize) {
     return this.#usualSteps.get(Math.round(fontSize)) ?? null;
+  }
+
+  /** Whether the page writes the word with a hyphen inside a line, as with sequence-aligned. */
+  hyphenates(word) {
+    return this.#hyphenatedWords.has(word.toLowerCase());
   }
 
   static #usualStepsOf(lines) {

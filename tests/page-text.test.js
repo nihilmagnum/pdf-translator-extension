@@ -268,6 +268,32 @@ test("keeps the header of a table from joining the caption above it", () => {
   ]);
 });
 
+test("keeps the hyphen of a compound broken across lines", () => {
+  const items = [
+    textItem("We translate from English-", { x: 72, y: 700 }),
+    textItem("to-German and compare sequence-", { x: 72, y: 689 }),
+    textItem("aligned models with other sequence-aligned ones and docu-", { x: 72, y: 678 }),
+    textItem("ments of the Berkeley-", { x: 72, y: 667 }),
+    textItem("Parser corpus.", { x: 72, y: 656 }),
+  ];
+
+  assert.deepEqual(paragraphTexts(items), [
+    "We translate from English-to-German and compare sequence-aligned models with other sequence-aligned ones and "
+      + "documents of the Berkeley-Parser corpus.",
+  ]);
+});
+
+test("joins a URL broken after a slash", () => {
+  const items = [
+    textItem("The code we used to train our models is available at https://github.com/", { x: 72, y: 700 }),
+    textItem("tensorflow/tensor2tensor for everyone.", { x: 72, y: 689 }),
+  ];
+
+  assert.deepEqual(paragraphTexts(items), [
+    "The code we used to train our models is available at https://github.com/tensorflow/tensor2tensor for everyone.",
+  ]);
+});
+
 test("writes the symbols of TeX's math extension font that come as letters", () => {
   const items = lineItems([
     { str: "Their dot product is " },
