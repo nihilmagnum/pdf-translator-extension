@@ -176,6 +176,26 @@ test("writes an inline fraction with a slash", () => {
   ]);
 });
 
+test("keeps a paragraph whole when a line with a fraction pushes the next line down", () => {
+  const items = [
+    ...lineItems([{ str: "The two most commonly used attention functions are additive" }], { y: 711 }),
+    ...lineItems([
+      { str: "and dot-product attention, scaled by " },
+      { str: "1", size: 7, rise: 3.9, x: 262.5 },
+      { str: "√", size: 7, rise: 1.2, x: 257 },
+      { str: "d", size: 7, rise: -4.2, font: "math" },
+      { str: "k", size: 5, rise: -5.3, font: "math" },
+      { str: ". Additive attention uses", x: 267 },
+    ], { y: 700 }),
+    ...lineItems([{ str: "a feed-forward network with a single hidden layer." }], { y: 686.8 }),
+  ];
+
+  assert.deepEqual(paragraphTexts(items), [
+    "The two most commonly used attention functions are additive and dot-product attention, scaled by 1/√dk. "
+      + "Additive attention uses a feed-forward network with a single hidden layer.",
+  ]);
+});
+
 test("keeps in its paragraph a line that has more letters in scripts than on its baseline", () => {
   const items = [
     ...lineItems([{ str: "The projections are parameter matrices of every attention head" }], { y: 700 }),

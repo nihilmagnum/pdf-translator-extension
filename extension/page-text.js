@@ -44,6 +44,9 @@ const MAX_MATH_SHIFT = 0.9;
 const MIN_FRACTION_OFFSET = 0.3;
 // A part of a fraction with several terms, like a + b, goes in parentheses.
 const COMPOUND_FRACTION_PART = /[\s+\-−=·×/]/u;
+// Lines of a paragraph follow one another at least and at most this many font sizes apart.
+const MIN_LINE_STEP = 0.8;
+const MAX_LINE_STEP = 2;
 const CLOSING_PUNCTUATION = /^[.,;:)\]]/u;
 const HYPHENATED_END = /\p{L}[-\u00AD]$/u;
 const LOWERCASE_START = /^\p{Ll}/u;
@@ -249,6 +252,23 @@ class TextLine {
 
   get bottom() {
     return Math.max(...this.#runs.map((run) => run.bottom));
+  }
+
+  /**
+   * How far math sticks out above the line's text, as a radical sign or a numerator does. Fonts of math symbols give
+   * the height of their tallest glyphs, so runs are measured in the proportions of the line's text instead.
+   */
+  get heightAboveText() {
+    const main = this.#mainRun;
+    const ascent = (main.baseline - main.top) / main.fontSize;
+    return Math.max(...this.#runs.map((run) => main.top - (run.baseline - ascent * run.fontSize)));
+  }
+
+  /** How far math sticks out below the line's text, as a subscript or a denominator does. */
+  get depthBelowText() {
+    const main = this.#mainRun;
+    const descent = (main.bottom - main.baseline) / main.fontSize;
+    return Math.max(...this.#runs.map((run) => run.baseline + descent * run.fontSize - main.bottom));
   }
 
   /**
@@ -488,17 +508,29 @@ class ParagraphDraft {
     if (Math.abs(line.fontSize - fontSize) > 0.2 * fontSize) {
       return false;
     }
-    const step = line.baseline - this.#lines.at(-1).baseline;
-    if (step < 0.8 * fontSize || step > 2 * fontSize) {
-      return false;
-    }
-    if (this.#lines.length > 1 && Math.abs(step - this.#lineStep) > 0.2 * fontSize) {
+    const previous = this.#lines.at(-1);
+    const step = line.baseline - previous.baseline;
+    if (step < MIN_LINE_STEP * fontSize || step > MAX_LINE_STEP * fontSize || !this.#fitsStep(previous, line, step)) {
       return false;
     }
     const left = this.#left;
     const right = this.#right;
     // This keeps an equation number at the right margin from merging with the next line of text.
     return line.left > left - MAX_INDENT * fontSize && Math.min(line.right, right) - Math.max(line.left, left) > 0;
+  }
+
+  /**
+   * Lines of a paragraph are evenly spaced. TeX moves a line further down only as far as math sticking out of it
+   * or out of the line above needs.
+   */
+  #fitsStep(previous, line, step) {
+    if (this.#lines.length === 1) {
+      return true;
+    }
+    const fontSize = this.#lines[0].fontSize;
+    const extraStep = step - this.#lineStep;
+    return extraStep > -0.2 * fontSize
+      && extraStep < previous.depthBelowText + line.heightAboveText + 0.2 * fontSize;
   }
 
   append(line) {
