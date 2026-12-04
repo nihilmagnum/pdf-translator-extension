@@ -1,5 +1,5 @@
 import { PromiseCache } from "./promise-cache.js";
-import { Util } from "./vendor/pdfjs/pdf.min.mjs";
+import { AnnotationMode, OPS, Util } from "./vendor/pdfjs/pdf.min.mjs";
 
 const DEFAULT_ASCENT = 0.8;
 const SINGLE_LINE_HEIGHT = 1.2;
@@ -26,6 +26,9 @@ const MATH_FUNCTIONS = new Set([
 const MIN_PROSE_SHARE = 0.5;
 // Notation like TKR or GeV has three letters too, so text must have at least one longer word.
 const MIN_LONG_WORD = 4;
+// Fonts of math letters: Computer Modern math italic and OpenType math fonts like Cambria Math or STIX Two Math.
+// The name may start with the tag of a font subset, as in LICAEO+CMMI10.
+const MATH_FONT = /^([A-Z]{6}\+)?CMMI|Math/u;
 const HYPHENATED_END = /\p{L}[-\u00AD]$/u;
 const LOWERCASE_START = /^\p{Ll}/u;
 
@@ -60,10 +63,14 @@ export class PageText {
     Object.freeze(this);
   }
 
-  /** viewport must be at scale 1. */
-  static fromTextContent(textContent, viewport) {
+  /** viewport must be at scale 1; fontNames maps the fontName of a text item to the name of its font in the PDF. */
+  static fromTextContent(textContent, viewport, fontNames) {
     const runs = textContent.items
-      .map((item) => TextRun.fromItem(item, textContent.styles[item.fontName], viewport))
+      .map((item) => TextRun.fromItem(item, {
+        style: textContent.styles[item.fontName],
+        fontName: fontNames.get(item.fontName) ?? "",
+        viewport,
+      }))
       .filter((run) => run.isHorizontal);
     const paragraphs = ParagraphDraft.group(TextLine.group(runs))
       .filter((draft) => draft.isProse)
@@ -107,13 +114,30 @@ export class DocumentText {
 
   async #readPage(pageNumber) {
     const page = await this.#pdfDocument.getPage(pageNumber);
-    return PageText.fromTextContent(await page.getTextContent(), page.getViewport({ scale: 1 }));
+    const [textContent, fontNames] = await Promise.all([page.getTextContent(), DocumentText.#fontNamesOf(page)]);
+    return PageText.fromTextContent(textContent, page.getViewport({ scale: 1 }), fontNames);
+  }
+
+  /** The document must be loaded with fontExtraProperties: fonts come without their names otherwise. */
+  static async #fontNamesOf(page) {
+    // Fonts reach the page's common objects as its operators are read, and only those that the operators set.
+    const { fnArray, argsArray } = await page.getOperatorList({ annotationMode: AnnotationMode.DISABLE });
+    const loadedNames = [
+      ...new Set(argsArray.filter((_, index) => fnArray[index] === OPS.setFont).map(([loadedName]) => loadedName)),
+    ];
+    const fonts = await Promise.all(
+      loadedNames.map((loadedName) => new Promise((resolve) => page.commonObjs.get(loadedName, resolve))),
+    );
+    // A font that failed to load comes as an error message, without a name.
+    return new Map(loadedNames
+      .map((loadedName, index) => [loadedName, fonts[index].name])
+      .filter(([, name]) => name));
   }
 }
 
 /** A piece of text that the PDF draws with one command, in page coordinates. */
 class TextRun {
-  constructor({ text, left, right, top, bottom, baseline, fontSize, fontFamily, isHorizontal }) {
+  constructor({ text, left, right, top, bottom, baseline, fontSize, fontFamily, isHorizontal, inMathFont }) {
     this.text = text;
     this.left = left;
     this.right = right;
@@ -123,9 +147,10 @@ class TextRun {
     this.fontSize = fontSize;
     this.fontFamily = fontFamily;
     this.isHorizontal = isHorizontal;
+    this.inMathFont = inMathFont;
   }
 
-  static fromItem(item, style, viewport) {
+  static fromItem(item, { style, fontName, viewport }) {
     const [a, b, c, d, x, y] = Util.transform(viewport.transform, item.transform);
     const fontSize = Math.hypot(c, d);
     const ascent = style.ascent || (style.descent ? 1 + style.descent : DEFAULT_ASCENT);
@@ -140,6 +165,7 @@ class TextRun {
       fontSize,
       fontFamily: style.fontFamily,
       isHorizontal: a > 0 && Math.abs(b) < 1e-3 * a && Math.abs(c) < 1e-3 * a && !style.vertical,
+      inMathFont: MATH_FONT.test(fontName),
     });
   }
 
@@ -199,9 +225,14 @@ class TextLine {
     return Math.max(...this.#runs.map((run) => run.bottom));
   }
 
-  /** A word is set in one font and so lies in one run; letters from different runs, like Seiθ, are a formula. */
+  /**
+   * A word is set in one font and so lies in one run; letters from different runs, like Seiθ, are a formula.
+   * So are letters of a math font, even when they make up a name like lrate.
+   */
   get words() {
-    return this.#runs.flatMap((run) => [...run.text.matchAll(WORD)].map(([word]) => word));
+    return this.#runs
+      .filter((run) => !run.inMathFont)
+      .flatMap((run) => [...run.text.matchAll(WORD)].map(([word]) => word));
   }
 
   #splitAtGutters(lines) {

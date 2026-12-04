@@ -5,19 +5,35 @@ import { DocumentText, PageText } from "../extension/page-text.js";
 const PAGE_HEIGHT = 800;
 const VIEWPORT = { width: 600, height: PAGE_HEIGHT, transform: [1, 0, 0, -1, 0, PAGE_HEIGHT] };
 const FONT_SIZE = 10;
-const CHARACTER_WIDTH = 0.5 * FONT_SIZE;
+const CHARACTER_WIDTH = 0.5;
+const FONT_NAMES = new Map([["body", "NimbusRomNo9L-Regu"], ["math", "LICAEO+CMMI10"], ["extension", "CMEX10"]]);
 
 /** A text item as getTextContent returns it: coordinates in PDF units with the y axis pointing up. */
-function textItem(str, { x, y, width = str.length * CHARACTER_WIDTH }) {
-  return { str, fontName: "body", transform: [FONT_SIZE, 0, 0, FONT_SIZE, x, y], width, hasEOL: false };
+function textItem(str, { x, y, size = FONT_SIZE, font = "body", width = str.length * CHARACTER_WIDTH * size }) {
+  return { str, fontName: font, transform: [size, 0, 0, size, x, y], width, hasEOL: false };
+}
+
+/**
+ * Items drawn one right after another from the left margin, unless a piece gives its own x. A piece rises above
+ * the baseline as a superscript does.
+ */
+function lineItems(pieces, { y = 700 } = {}) {
+  let x = 72;
+  return pieces.map(({ str, rise = 0, ...options }) => {
+    const item = textItem(str, { x, y: y + rise, ...options });
+    x = item.transform[4] + item.width;
+    return item;
+  });
 }
 
 function textContent(items) {
-  return { items, styles: { body: { ascent: 0.8, descent: -0.2, fontFamily: "serif", vertical: false } } };
+  const style = { ascent: 0.8, descent: -0.2, fontFamily: "serif", vertical: false };
+  return { items, styles: Object.fromEntries([...FONT_NAMES.keys()].map((font) => [font, style])) };
 }
 
 function paragraphTexts(items) {
-  return PageText.fromTextContent(textContent(items), VIEWPORT).paragraphs.map((paragraph) => paragraph.text);
+  return PageText.fromTextContent(textContent(items), VIEWPORT, FONT_NAMES)
+    .paragraphs.map((paragraph) => paragraph.text);
 }
 
 test("joins the lines of a paragraph and a word hyphenated across them", () => {
@@ -92,6 +108,19 @@ test("doesn't take a formula with named functions for a paragraph", () => {
   assert.deepEqual(paragraphTexts([textItem("Attention(Q, K, V) = softmax(QKT/√dk)V", { x: 72, y: 700 })]), []);
 });
 
+test("doesn't take a formula with names set in a math font for a paragraph", () => {
+  const items = lineItems([
+    { str: "lrate", font: "math" },
+    { str: " = min(" },
+    { str: "step_num", font: "math" },
+    { str: ", " },
+    { str: "warmup_steps", font: "math" },
+    { str: ")" },
+  ]);
+
+  assert.deepEqual(paragraphTexts(items), []);
+});
+
 test("samples the language from pages with text even when pages without text come first", async () => {
   const prose = "Translation keeps the layout of every page intact.";
   const pages = [...Array(6).fill([]), [textItem(prose, { x: 72, y: 700 })]];
@@ -99,6 +128,7 @@ test("samples the language from pages with text even when pages without text com
     numPages: pages.length,
     getPage: async (pageNumber) => ({
       getTextContent: async () => textContent(pages[pageNumber - 1]),
+      getOperatorList: async () => ({ fnArray: [], argsArray: [] }),
       getViewport: () => VIEWPORT,
     }),
   };

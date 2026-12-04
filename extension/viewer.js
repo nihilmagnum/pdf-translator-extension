@@ -117,6 +117,8 @@ class PdfTranslatorViewer {
       iccUrl: new URL("iccs/", PDFJS_URL).href,
       standardFontDataUrl: new URL("standard_fonts/", PDFJS_URL).href,
       wasmUrl: new URL("wasm/", PDFJS_URL).href,
+      // Keeps the names of fonts, by which page text tells formulas from prose.
+      fontExtraProperties: true,
     });
     let passwordNotEntered = false;
     loadingTask.onPassword = async (updatePassword, reason) => {
