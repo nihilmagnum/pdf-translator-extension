@@ -462,6 +462,11 @@ fieldset:disabled :disabled {
   visibility: visible;
 }
 
+/* pdf.js gives each annotation its own z-index, so the layer is isolated to stay under the translation as a whole. */
+.annotationLayer {
+  isolation: isolate;
+}
+
 /* The layer lies over the page's links and text, so only the translated paragraphs catch clicks. */
 .translationLayer {
   position: absolute;
