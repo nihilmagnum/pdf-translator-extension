@@ -218,6 +218,21 @@ test("keeps in its paragraph a line that has more letters in scripts than on its
   ]);
 });
 
+test("keeps a heading apart from a one-line paragraph below it", () => {
+  const items = [
+    ...lineItems([{ str: "Multi-head attention allows the model to attend to information" }], { y: 700 }),
+    ...lineItems([{ str: "from different representation subspaces at different positions," }], { y: 689 }),
+    ...lineItems([{ str: "which a single attention head cannot do because of averaging." }], { y: 678 }),
+    ...lineItems([{ str: "3.2.3 Applications of Attention in our Model" }], { y: 650 }),
+    ...lineItems([{ str: "The Transformer uses attention in three different ways:" }], { y: 631 }),
+  ];
+
+  assert.deepEqual(paragraphTexts(items).slice(1), [
+    "3.2.3 Applications of Attention in our Model",
+    "The Transformer uses attention in three different ways:",
+  ]);
+});
+
 test("keeps text drawn over a heading out of it", () => {
   const items = [
     textItem("Attention Visualizations", { x: 107, y: 700, size: 12 }),
@@ -236,6 +251,21 @@ test("keeps a letter drawn after its accent in the line", () => {
   ]);
 
   assert.deepEqual(paragraphTexts(items), ["The score of the best span ˆs is compared with the score of no answer."]);
+});
+
+test("keeps the header of a table from joining the caption above it", () => {
+  const items = [
+    textItem("Table 4: The Transformer generalizes well to English constituency parsing (Results", { x: 72, y: 700 }),
+    textItem("are on Section 23 of WSJ)", { x: 72, y: 689 }),
+    textItem("Parser", { x: 200, y: 677 }),
+    textItem("Training", { x: 330, y: 677 }),
+  ];
+
+  assert.deepEqual(paragraphTexts(items), [
+    "Table 4: The Transformer generalizes well to English constituency parsing (Results are on Section 23 of WSJ)",
+    "Parser",
+    "Training",
+  ]);
 });
 
 test("writes the symbols of TeX's math extension font that come as letters", () => {

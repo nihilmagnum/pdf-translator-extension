@@ -481,23 +481,26 @@ class Script {
 
 class ParagraphDraft {
   #lines;
+  #conventions;
 
-  constructor(line) {
+  constructor(line, conventions) {
     this.#lines = [line];
+    this.#conventions = conventions;
   }
 
   static group(lines) {
+    const conventions = new PageConventions(lines);
     const drafts = [];
     for (const line of lines) {
       const draft = drafts.at(-1);
       if (draft?.accepts(line)) {
         draft.append(line);
       } else if (draft?.#standsApartFromSecondLine(line)) {
-        const continuation = new ParagraphDraft(draft.#lines.pop());
+        const continuation = new ParagraphDraft(draft.#lines.pop(), conventions);
         continuation.append(line);
         drafts.push(continuation);
       } else {
-        drafts.push(new ParagraphDraft(line));
+        drafts.push(new ParagraphDraft(line, conventions));
       }
     }
     return drafts;
@@ -513,6 +516,12 @@ class ParagraphDraft {
     if (step < MIN_LINE_STEP * fontSize || step > MAX_LINE_STEP * fontSize || !this.#fitsStep(previous, line, step)) {
       return false;
     }
+    // The second line may start further right than the first, as under a hanging label. Later lines start where
+    // the line above does, give or take an indent, unless the paragraph is centered: a line further right, like
+    // a table's header under its caption, belongs to something else.
+    if (this.#lines.length > 1 && line.left - previous.left > MAX_INDENT * fontSize && !this.#centers(line)) {
+      return false;
+    }
     const left = this.#left;
     const right = this.#right;
     // This keeps an equation number at the right margin from merging with the next line of text.
@@ -524,13 +533,20 @@ class ParagraphDraft {
    * or out of the line above needs.
    */
   #fitsStep(previous, line, step) {
-    if (this.#lines.length === 1) {
-      return true;
-    }
     const fontSize = this.#lines[0].fontSize;
-    const extraStep = step - this.#lineStep;
-    return extraStep > -0.2 * fontSize
-      && extraStep < previous.depthBelowText + line.heightAboveText + 0.2 * fontSize;
+    const room = previous.depthBelowText + line.heightAboveText + 0.2 * fontSize;
+    if (this.#lines.length > 1) {
+      const extraStep = step - this.#lineStep;
+      return extraStep > -0.2 * fontSize && extraStep < room;
+    }
+    // The second line is checked against other lines of its font size on the page. Those may be set looser, as rows
+    // of a table are, so only a step wider than theirs sets a line apart, as after a heading.
+    const usualStep = this.#conventions.usualStep(line.fontSize);
+    return usualStep === null || step - usualStep < room;
+  }
+
+  #centers(line) {
+    return Math.abs(line.left + line.right - this.#left - this.#right) / 2 < line.fontSize;
   }
 
   append(line) {
@@ -545,7 +561,8 @@ class ParagraphDraft {
     const [first, second] = this.#lines;
     const gapAfterFirst = second.baseline - first.baseline;
     const gapAfterSecond = line.baseline - second.baseline;
-    return new ParagraphDraft(second).accepts(line) && gapAfterFirst - gapAfterSecond > 0.2 * second.fontSize;
+    return new ParagraphDraft(second, this.#conventions).accepts(line)
+      && gapAfterFirst - gapAfterSecond > 0.2 * second.fontSize;
   }
 
   /** A paragraph of words, not a formula or a label of numbers and symbols. */
@@ -609,6 +626,35 @@ class ParagraphDraft {
   }
 }
 
+/** How a page is set, as its lines show: the usual step between lines. */
+class PageConventions {
+  #usualSteps;
+
+  constructor(lines) {
+    this.#usualSteps = PageConventions.#usualStepsOf(lines);
+  }
+
+  /** The usual step between lines of the font size, or null if the page has no such lines one under another. */
+  usualStep(fontSize) {
+    return this.#usualSteps.get(Math.round(fontSize)) ?? null;
+  }
+
+  static #usualStepsOf(lines) {
+    const stepsBySize = new Map();
+    lines.slice(1).forEach((line, index) => {
+      const previous = lines[index];
+      const size = Math.round(line.fontSize);
+      const step = line.baseline - previous.baseline;
+      if (size === Math.round(previous.fontSize)
+        && step >= MIN_LINE_STEP * line.fontSize && step <= MAX_LINE_STEP * line.fontSize) {
+        stepsBySize.set(size, [...(stepsBySize.get(size) ?? []), step]);
+      }
+    });
+    // A step only grows, where a paragraph starts or TeX makes room for math, so the usual one is the lower median.
+    return new Map([...stepsBySize].map(([size, steps]) => [size, lowerMedian(steps)]));
+  }
+}
+
 /** Maps each of the characters to the character at the same place in the replacements. */
 function characterMap(characters, replacements) {
   const replacementList = [...replacements];
@@ -625,4 +671,8 @@ function consecutiveGroups(items, belongTogether) {
     }
     return groups;
   }, []);
+}
+
+function lowerMedian(values) {
+  return values.toSorted((left, right) => left - right)[Math.floor((values.length - 1) / 2)];
 }
