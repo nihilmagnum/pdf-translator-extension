@@ -352,9 +352,12 @@ class TextLine {
     // A run is matched by height against the main text of the line, not against its neighbor, which may be
     // a script or a bar over a letter.
     const verticalOverlap = Math.min(main.bottom, run.bottom) - Math.max(main.top, run.top);
-    // A run may start before the main text ends, as a subscript sitting under a superscript.
+    // A run may start before the line has got to its end only under a script or an accent, as a subscript under
+    // a superscript or a letter under its hat. Text drawn over a line, like a hidden label, starts anywhere.
+    const goesUnder = last !== base || [...last.text].length === 1;
+    const earliestStart = goesUnder ? Math.min(last.left, base.right) : base.right;
     return verticalOverlap > 0.5 * Math.min(main.height, run.height)
-      && run.left > Math.min(last.left, base.right) - 0.5 * Math.max(last.fontSize, run.fontSize)
+      && run.left > earliestStart - 0.5 * Math.max(last.fontSize, run.fontSize)
       && TextLine.#gapInEm(last, run) < MAX_LINE_GAP;
   }
 

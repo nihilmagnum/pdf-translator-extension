@@ -142,6 +142,26 @@ test("writes scripts in Unicode where each of their characters has a script form
   ]);
 });
 
+test("keeps text drawn over a heading out of it", () => {
+  const items = [
+    textItem("Attention Visualizations", { x: 107, y: 700, size: 12 }),
+    textItem("Input-Input Layer5", { x: 106, y: 698, size: 16 }),
+  ];
+
+  assert.deepEqual(paragraphTexts(items), ["Attention Visualizations", "Input-Input Layer5"]);
+});
+
+test("keeps a letter drawn after its accent in the line", () => {
+  const items = lineItems([
+    { str: "The score of the best span " },
+    { str: "ˆ", x: 211 },
+    { str: "s", font: "math", x: 207 },
+    { str: " is compared with the score of no answer." },
+  ]);
+
+  assert.deepEqual(paragraphTexts(items), ["The score of the best span ˆs is compared with the score of no answer."]);
+});
+
 test("writes the symbols of TeX's math extension font that come as letters", () => {
   const items = lineItems([
     { str: "Their dot product is " },
