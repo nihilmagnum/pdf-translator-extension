@@ -88,6 +88,10 @@ test("doesn't take a formula for a paragraph", () => {
   assert.deepEqual(paragraphTexts([textItem("f(x) = ax + b, x ∈ [0, 1]", { x: 72, y: 700 })]), []);
 });
 
+test("doesn't take a formula with named functions for a paragraph", () => {
+  assert.deepEqual(paragraphTexts([textItem("Attention(Q, K, V) = softmax(QKT/√dk)V", { x: 72, y: 700 })]), []);
+});
+
 test("samples the language from pages with text even when pages without text come first", async () => {
   const prose = "Translation keeps the layout of every page intact.";
   const pages = [...Array(6).fill([]), [textItem(prose, { x: 72, y: 700 })]];

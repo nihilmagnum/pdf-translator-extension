@@ -16,8 +16,8 @@ const GLYPH_OVERHANG = 0.1;
 const LANGUAGE_SAMPLE_PAGES = 5;
 const LANGUAGE_SAMPLE_LENGTH = 2000;
 // A word is three or more letters in a row. Letters fused with digits or math letters (𝑥, 𝜃), as in m2c2,
-// v0 or sin𝑥, are notation, not words.
-const WORD = /(?<![\p{L}\p{N}])[\p{L}--[\u{1D400}-\u{1D7FF}]]{3,}(?![\p{L}\p{N}])/gv;
+// v0 or sin𝑥, are notation, not words. So is a name right before a parenthesis, as in softmax(x).
+const WORD = /(?<![\p{L}\p{N}])[\p{L}--[\u{1D400}-\u{1D7FF}]]{3,}(?![\p{L}\p{N}\(])/gv;
 const MATH_FUNCTIONS = new Set([
   "sin", "cos", "tan", "cot", "sec", "csc", "sinh", "cosh", "tanh", "arcsin", "arccos", "arctan",
   "log", "exp", "lim", "sup", "inf", "max", "min", "arg", "det", "dim", "ker", "deg", "gcd", "lcm", "mod",
