@@ -176,6 +176,28 @@ test("writes an inline fraction with a slash", () => {
   ]);
 });
 
+test("keeps in its paragraph a line that has more letters in scripts than on its baseline", () => {
+  const items = [
+    ...lineItems([{ str: "The projections are parameter matrices of every attention head" }], { y: 700 }),
+    ...lineItems([
+      { str: "and " },
+      { str: "W", font: "math" },
+      { str: "O", font: "math", size: 7, rise: 3.6 },
+      { str: " ∈ R" },
+      { str: "hd", font: "math", size: 7, rise: 3.6 },
+      { str: "v", font: "math", size: 5, rise: 2.6 },
+      { str: "×", size: 7, rise: 3.6 },
+      { str: "d", font: "math", size: 7, rise: 3.6 },
+      { str: "model", size: 5, rise: 2.6 },
+      { str: "." },
+    ], { y: 688 }),
+  ];
+
+  assert.deepEqual(paragraphTexts(items), [
+    "The projections are parameter matrices of every attention head and Wᴼ ∈ Rhdv×dmodel.",
+  ]);
+});
+
 test("keeps text drawn over a heading out of it", () => {
   const items = [
     textItem("Attention Visualizations", { x: 107, y: 700, size: 12 }),

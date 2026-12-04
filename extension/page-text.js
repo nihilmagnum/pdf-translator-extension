@@ -406,9 +406,15 @@ class TextLine {
       && gap < MAX_LINE_GAP;
   }
 
-  /** The run with the most text, which sets the line's baseline and font. */
+  /**
+   * The longest run on the baseline that takes up most of the line: it sets the line's baseline and font.
+   * Math in scripts, as in Rᵈᵐᵒᵈᵉˡ, may have more letters than the line's text.
+   */
   static #mainRunOf(runs) {
-    return runs.reduce((longest, run) => (run.text.length > longest.text.length ? run : longest));
+    const width = (baselineRuns) => baselineRuns.reduce((total, run) => total + run.right - run.left, 0);
+    const mainBaselineRuns = [...Map.groupBy(runs, (run) => Math.round(run.baseline)).values()]
+      .reduce((widest, baselineRuns) => (width(baselineRuns) > width(widest) ? baselineRuns : widest));
+    return mainBaselineRuns.reduce((longest, run) => (run.text.length > longest.text.length ? run : longest));
   }
 
   /** Text of runs that follow one another, with a space where the gap between them is as wide as one. */
