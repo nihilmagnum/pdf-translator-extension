@@ -34,6 +34,9 @@ const MATH_EXTENSION_FONT = /^([A-Z]{6}\+)?CMEX/u;
 // pdf.js gives a glyph of the math extension font that the PDF leaves without Unicode as the character of its code,
 // like P for ∑. The font has no letters, so a letter in it always stands for one of these symbols.
 const MATH_EXTENSION_SYMBOLS = characterMap("FGHIJKLMNOPQRSTUVWXYZapqrst", "⨆⨆∮∮⨀⨀⨁⨁⨂⨂∑∏∫⋃⋂⨄⋀⋁∑∏∫∐√√√√√");
+// A script is set in a smaller font than the line and raised or lowered from its baseline, both in font sizes.
+const MAX_SCRIPT_SIZE = 0.85;
+const MIN_SCRIPT_SHIFT = 0.1;
 const HYPHENATED_END = /\p{L}[-\u00AD]$/u;
 const LOWERCASE_START = /^\p{Ll}/u;
 
@@ -183,6 +186,10 @@ class TextRun {
     return MATH_FONT.test(fontName) ? str.replace(/(?<=\p{L}) (?=\p{L})/gu, "") : str;
   }
 
+  withText(text) {
+    return new TextRun({ ...this, text });
+  }
+
   get isBlank() {
     return this.text.trim() === "";
   }
@@ -199,10 +206,7 @@ class TextLine {
   constructor(runs) {
     this.#runs = runs;
     this.#mainRun = TextLine.#mainRunOf(runs);
-    this.text = runs.slice(1).reduce(
-      (text, run, index) => text + (TextLine.#separated(runs[index], run) ? " " : "") + run.text,
-      runs[0].text,
-    );
+    this.text = TextLine.#textOf(this.#writtenRuns());
   }
 
   /** runs must be in the order they are drawn on the page. */
@@ -247,6 +251,35 @@ class TextLine {
     return this.#runs
       .filter((run) => !run.inMathFont)
       .flatMap((run) => [...run.text.matchAll(WORD)].map(([word]) => word));
+  }
+
+  /** The runs, with those set off the baseline between runs on it written so that plain text keeps them apart. */
+  #writtenRuns() {
+    return consecutiveGroups(this.#runs, (previous, run) => this.#isOffBaseline(previous) === this.#isOffBaseline(run))
+      .flatMap((runs) => (this.#isOffBaseline(runs[0]) ? this.#writeOffBaseline(runs) : runs));
+  }
+
+  /** Scripts in Unicode script characters where they all have one. */
+  #writeOffBaseline(runs) {
+    return consecutiveGroups(runs, (previous, run) => this.#scriptOf(previous) === this.#scriptOf(run))
+      .flatMap((scriptRuns) => this.#scriptOf(scriptRuns[0]).write(scriptRuns));
+  }
+
+  #isOffBaseline(run) {
+    return this.#scriptOf(run) !== null;
+  }
+
+  /** Superscript or subscript the run is set as, or null if it is set on the line's baseline. */
+  #scriptOf(run) {
+    const main = this.#mainRun;
+    if (run.fontSize > MAX_SCRIPT_SIZE * main.fontSize) {
+      return null;
+    }
+    const rise = (main.baseline - run.baseline) / main.fontSize;
+    if (rise > MIN_SCRIPT_SHIFT) {
+      return Script.SUPERSCRIPT;
+    }
+    return rise < -MIN_SCRIPT_SHIFT ? Script.SUBSCRIPT : null;
   }
 
   #splitAtGutters(lines) {
@@ -330,12 +363,42 @@ class TextLine {
     return runs.reduce((longest, run) => (run.text.length > longest.text.length ? run : longest));
   }
 
+  /** Text of runs that follow one another, with a space where the gap between them is as wide as one. */
+  static #textOf(runs) {
+    return runs.slice(1).reduce(
+      (text, run, index) => text + (TextLine.#separated(runs[index], run) ? " " : "") + run.text,
+      runs[0].text,
+    );
+  }
+
   static #separated(previous, run) {
     return TextLine.#gapInEm(previous, run) > MIN_WORD_GAP && !/\s$/.test(previous.text) && !/^\s/.test(run.text);
   }
 
   static #gapInEm(previous, run) {
     return (run.left - previous.right) / Math.max(previous.fontSize, run.fontSize);
+  }
+}
+
+/** Characters that have Unicode superscript or subscript forms, with those forms. */
+class Script {
+  static SUPERSCRIPT = new Script(
+    " 0123456789+-−=()abcdefghijklmnoprstuvwxyzABDEGHIJKLMNOPRTUVW",
+    " ⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁻⁼⁽⁾ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖʳˢᵗᵘᵛʷˣʸᶻᴬᴮᴰᴱᴳᴴᴵᴶᴷᴸᴹᴺᴼᴾᴿᵀᵁⱽᵂ",
+  );
+
+  static SUBSCRIPT = new Script(" 0123456789+-−=()aehijklmnoprstuvx", " ₀₁₂₃₄₅₆₇₈₉₊₋₋₌₍₎ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓ");
+
+  #forms;
+
+  constructor(characters, forms) {
+    this.#forms = characterMap(characters, forms);
+  }
+
+  /** The script's runs in script characters; as they are if a character, like the point in 0.5, has no such form. */
+  write(runs) {
+    const texts = runs.map((run) => [...run.text].map((character) => this.#forms.get(character)));
+    return texts.flat().includes(undefined) ? runs : runs.map((run, index) => run.withText(texts[index].join("")));
   }
 }
 
@@ -461,4 +524,16 @@ class ParagraphDraft {
 function characterMap(characters, replacements) {
   const replacementList = [...replacements];
   return new Map([...characters].map((character, index) => [character, replacementList[index]]));
+}
+
+/** The items split where two neighbors don't belong together, in order. */
+function consecutiveGroups(items, belongTogether) {
+  return items.reduce((groups, item, index) => {
+    if (index > 0 && belongTogether(items[index - 1], item)) {
+      groups.at(-1).push(item);
+    } else {
+      groups.push([item]);
+    }
+    return groups;
+  }, []);
 }

@@ -121,6 +121,27 @@ test("doesn't take a formula with names set in a math font for a paragraph", () 
   assert.deepEqual(paragraphTexts(items), []);
 });
 
+test("writes scripts in Unicode where each of their characters has a script form", () => {
+  const items = lineItems([
+    { str: "Training used β" },
+    { str: "1", size: 7, rise: -1.5 },
+    { str: " = 0.9 and ϵ = 10" },
+    { str: "−", size: 7, rise: 3.6 },
+    { str: "9", size: 7, rise: 3.6 },
+    { str: ", and the rate grows with d" },
+    { str: "−", size: 7, rise: 3.6 },
+    { str: "0", size: 7, rise: 3.6 },
+    { str: ".", size: 7, rise: 3.6 },
+    { str: "5", size: 7, rise: 3.6 },
+    { str: "model", size: 7, rise: -2.9 },
+    { str: " during warmup." },
+  ]);
+
+  assert.deepEqual(paragraphTexts(items), [
+    "Training used β₁ = 0.9 and ϵ = 10⁻⁹, and the rate grows with d−0.5model during warmup.",
+  ]);
+});
+
 test("writes the symbols of TeX's math extension font that come as letters", () => {
   const items = lineItems([
     { str: "Their dot product is " },
