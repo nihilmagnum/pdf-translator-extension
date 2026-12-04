@@ -15,8 +15,8 @@ REPO_ID=$(gh api "repos/$REPO" --jq .id)
 OWNER_ID=$(gh api "repos/$REPO" --jq .owner.id)
 SERVICE_ACCOUNT=chrome-web-store-publisher@$PROJECT_ID.iam.gserviceaccount.com
 
-gcloud services enable chromewebstore.googleapis.com iamcredentials.googleapis.com sts.googleapis.com \
-  --project "$PROJECT_ID"
+gcloud services enable chromewebstore.googleapis.com iam.googleapis.com iamcredentials.googleapis.com \
+  sts.googleapis.com --project "$PROJECT_ID"
 gcloud iam service-accounts create chrome-web-store-publisher --project "$PROJECT_ID"
 gcloud iam workload-identity-pools create github --project "$PROJECT_ID" --location global
 gcloud iam workload-identity-pools providers create-oidc pdf-translator --project "$PROJECT_ID" --location global \
