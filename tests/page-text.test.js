@@ -142,6 +142,40 @@ test("writes scripts in Unicode where each of their characters has a script form
   ]);
 });
 
+test("keeps a radical sign raised above its line in place", () => {
+  const items = [
+    ...lineItems([{ str: "We compute the dot products of the query with all keys," }], { y: 700 }),
+    ...lineItems([
+      { str: "divide each by " },
+      { str: "√", rise: 7.8, font: "extension" },
+      { str: "d", font: "math" },
+      { str: "k", font: "math", size: 7, rise: -1.5 },
+      { str: ", and apply a softmax to obtain the" },
+    ], { y: 689 }),
+    ...lineItems([{ str: "weights on the values." }], { y: 678 }),
+  ];
+
+  assert.deepEqual(paragraphTexts(items), [
+    "We compute the dot products of the query with all keys, divide each by √dₖ, and apply a softmax to obtain the "
+      + "weights on the values.",
+  ]);
+});
+
+test("writes an inline fraction with a slash", () => {
+  const items = lineItems([
+    { str: "Attention differs only by the scaling factor of " },
+    { str: "1", size: 7, rise: 3.9, x: 317.5 },
+    { str: "√", size: 7, rise: 1.2, x: 312 },
+    { str: "d", size: 7, rise: -4.2, font: "math" },
+    { str: "k", size: 5, rise: -5.3, font: "math" },
+    { str: ". Additive attention is slower.", x: 322 },
+  ]);
+
+  assert.deepEqual(paragraphTexts(items), [
+    "Attention differs only by the scaling factor of 1/√dk. Additive attention is slower.",
+  ]);
+});
+
 test("keeps text drawn over a heading out of it", () => {
   const items = [
     textItem("Attention Visualizations", { x: 107, y: 700, size: 12 }),

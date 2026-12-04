@@ -37,6 +37,14 @@ const MATH_EXTENSION_SYMBOLS = characterMap("FGHIJKLMNOPQRSTUVWXYZapqrst", "⨆�
 // A script is set in a smaller font than the line and raised or lowered from its baseline, both in font sizes.
 const MAX_SCRIPT_SIZE = 0.85;
 const MIN_SCRIPT_SHIFT = 0.1;
+// How far a radical sign or a part of a fraction may stand from the baseline of the run before it, in font sizes.
+const MAX_MATH_SHIFT = 0.9;
+// The shorter of a fraction's numerator and denominator is centered on the longer one, so it starts at least this
+// many font sizes away from it.
+const MIN_FRACTION_OFFSET = 0.3;
+// A part of a fraction with several terms, like a + b, goes in parentheses.
+const COMPOUND_FRACTION_PART = /[\s+\-−=·×/]/u;
+const CLOSING_PUNCTUATION = /^[.,;:)\]]/u;
 const HYPHENATED_END = /\p{L}[-\u00AD]$/u;
 const LOWERCASE_START = /^\p{Ll}/u;
 
@@ -259,10 +267,40 @@ class TextLine {
       .flatMap((runs) => (this.#isOffBaseline(runs[0]) ? this.#writeOffBaseline(runs) : runs));
   }
 
-  /** Scripts in Unicode script characters where they all have one. */
+  /** A fraction as one run with a slash, scripts in Unicode script characters where they all have one. */
   #writeOffBaseline(runs) {
+    const denominatorStart = runs.findIndex((_, index) => index > 0 && this.#startsDenominator(runs, index));
+    if (denominatorStart > 0) {
+      return [TextLine.#fractionRun(runs.slice(0, denominatorStart), runs.slice(denominatorStart))];
+    }
     return consecutiveGroups(runs, (previous, run) => this.#scriptOf(previous) === this.#scriptOf(run))
       .flatMap((scriptRuns) => this.#scriptOf(scriptRuns[0]).write(scriptRuns));
+  }
+
+  /**
+   * A run that goes back under the runs before it starts a denominator. A subscript goes back under a superscript
+   * too, but it starts where the superscript does.
+   */
+  #startsDenominator(runs, index) {
+    const fontSize = this.#mainRun.fontSize;
+    const run = runs[index];
+    return run.left < runs[index - 1].right - MIN_WORD_GAP * fontSize
+      && Math.abs(run.left - runs[0].left) > MIN_FRACTION_OFFSET * fontSize;
+  }
+
+  /** The fraction as one run, as 1/√dₖ. */
+  static #fractionRun(numerator, denominator) {
+    const parts = [numerator, denominator].map((partRuns) => {
+      const text = TextLine.#textOf(partRuns);
+      return COMPOUND_FRACTION_PART.test(text) ? `(${text})` : text;
+    });
+    const runs = [...numerator, ...denominator];
+    return new TextRun({
+      ...numerator[0],
+      text: parts.join("/"),
+      left: Math.min(...runs.map((run) => run.left)),
+      right: Math.max(...runs.map((run) => run.right)),
+    });
   }
 
   #isOffBaseline(run) {
@@ -349,6 +387,13 @@ class TextLine {
     const main = TextLine.#mainRunOf(lineRuns);
     const base = lineRuns.findLast((lineRun) => Math.abs(lineRun.baseline - main.baseline) < 0.1 * main.fontSize);
     const last = lineRuns.at(-1);
+    const gap = TextLine.#gapInEm(last, run);
+    // A radical sign or a part of a fraction may stand too far from the baseline to overlap the line's text, but it
+    // follows right where the line has got to and close to the run before it.
+    if (gap > -MIN_WORD_GAP && gap < MAX_WORD_GAP
+      && Math.abs(run.baseline - last.baseline) < MAX_MATH_SHIFT * Math.max(last.fontSize, run.fontSize)) {
+      return true;
+    }
     // A run is matched by height against the main text of the line, not against its neighbor, which may be
     // a script or a bar over a letter.
     const verticalOverlap = Math.min(main.bottom, run.bottom) - Math.max(main.top, run.top);
@@ -358,7 +403,7 @@ class TextLine {
     const earliestStart = goesUnder ? Math.min(last.left, base.right) : base.right;
     return verticalOverlap > 0.5 * Math.min(main.height, run.height)
       && run.left > earliestStart - 0.5 * Math.max(last.fontSize, run.fontSize)
-      && TextLine.#gapInEm(last, run) < MAX_LINE_GAP;
+      && gap < MAX_LINE_GAP;
   }
 
   /** The run with the most text, which sets the line's baseline and font. */
@@ -375,7 +420,10 @@ class TextLine {
   }
 
   static #separated(previous, run) {
-    return TextLine.#gapInEm(previous, run) > MIN_WORD_GAP && !/\s$/.test(previous.text) && !/^\s/.test(run.text);
+    return TextLine.#gapInEm(previous, run) > MIN_WORD_GAP
+      && !/\s$/.test(previous.text)
+      && !/^\s/.test(run.text)
+      && !CLOSING_PUNCTUATION.test(run.text);
   }
 
   static #gapInEm(previous, run) {
