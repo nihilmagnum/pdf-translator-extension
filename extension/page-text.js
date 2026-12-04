@@ -29,6 +29,11 @@ const MIN_LONG_WORD = 4;
 // Fonts of math letters: Computer Modern math italic and OpenType math fonts like Cambria Math or STIX Two Math.
 // The name may start with the tag of a font subset, as in LICAEO+CMMI10.
 const MATH_FONT = /^([A-Z]{6}\+)?CMMI|Math/u;
+// TeX's math extension font of big operators, radicals and delimiters.
+const MATH_EXTENSION_FONT = /^([A-Z]{6}\+)?CMEX/u;
+// pdf.js gives a glyph of the math extension font that the PDF leaves without Unicode as the character of its code,
+// like P for ∑. The font has no letters, so a letter in it always stands for one of these symbols.
+const MATH_EXTENSION_SYMBOLS = characterMap("FGHIJKLMNOPQRSTUVWXYZapqrst", "⨆⨆∮∮⨀⨀⨁⨁⨂⨂∑∏∫⋃⋂⨄⋀⋁∑∏∫∐√√√√√");
 const HYPHENATED_END = /\p{L}[-\u00AD]$/u;
 const LOWERCASE_START = /^\p{Ll}/u;
 
@@ -156,7 +161,7 @@ class TextRun {
     const ascent = style.ascent || (style.descent ? 1 + style.descent : DEFAULT_ASCENT);
     const descent = style.descent || ascent - 1;
     return new TextRun({
-      text: item.str,
+      text: TextRun.#textOf(item.str, fontName),
       left: x,
       right: x + item.width,
       top: y - fontSize * ascent,
@@ -167,6 +172,15 @@ class TextRun {
       isHorizontal: a > 0 && Math.abs(b) < 1e-3 * a && Math.abs(c) < 1e-3 * a && !style.vertical,
       inMathFont: MATH_FONT.test(fontName),
     });
+  }
+
+  static #textOf(str, fontName) {
+    if (MATH_EXTENSION_FONT.test(fontName)) {
+      return [...str].map((character) => MATH_EXTENSION_SYMBOLS.get(character) ?? character).join("");
+    }
+    // Letters of a math font next to each other make up one name or a product, as in PE: pdf.js puts a space between
+    // them where they are set apart, as in P E.
+    return MATH_FONT.test(fontName) ? str.replace(/(?<=\p{L}) (?=\p{L})/gu, "") : str;
   }
 
   get isBlank() {
@@ -441,4 +455,10 @@ class ParagraphDraft {
         : `${text} ${next}`;
     }, this.#lines[0].text.trim());
   }
+}
+
+/** Maps each of the characters to the character at the same place in the replacements. */
+function characterMap(characters, replacements) {
+  const replacementList = [...replacements];
+  return new Map([...characters].map((character, index) => [character, replacementList[index]]));
 }

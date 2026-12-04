@@ -121,6 +121,26 @@ test("doesn't take a formula with names set in a math font for a paragraph", () 
   assert.deepEqual(paragraphTexts(items), []);
 });
 
+test("writes the symbols of TeX's math extension font that come as letters", () => {
+  const items = lineItems([
+    { str: "Their dot product is " },
+    { str: "P", font: "extension" },
+    { str: " of the products of the components, with mean zero." },
+  ]);
+
+  assert.deepEqual(paragraphTexts(items), ["Their dot product is ∑ of the products of the components, with mean zero."]);
+});
+
+test("joins letters of a math font that pdf.js sets apart", () => {
+  const items = lineItems([
+    { str: "For any fixed offset, the encoding " },
+    { str: "P E", font: "math" },
+    { str: " is a linear function of the position." },
+  ]);
+
+  assert.deepEqual(paragraphTexts(items), ["For any fixed offset, the encoding PE is a linear function of the position."]);
+});
+
 test("samples the language from pages with text even when pages without text come first", async () => {
   const prose = "Translation keeps the layout of every page intact.";
   const pages = [...Array(6).fill([]), [textItem(prose, { x: 72, y: 700 })]];
